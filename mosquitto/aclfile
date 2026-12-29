@@ -1,0 +1,21 @@
+user esp32
+topic write sensor/temperature
+topic write sensor/humidity
+topic write device/status
+topic read device/control
+topic read weather/current
+
+user backend
+topic read sensor/temperature
+topic read sensor/humidity
+topic read device/status
+topic write device/control
+topic write weather/current
+topic read sensor/wind_speed
+
+user simulator
+topic write sensor/temperature
+topic write sensor/humidity
+topic write sensor/wind_speed
+topic write device/status
+topic read device/control

@@ -1,0 +1,87 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    ports:
+      - "${MQTT_BIND_ADDRESS:-127.0.0.1}:1884:1883"
+      # - "1884:1883"
+    volumes:
+      - ./mosquitto:/mosquitto/config:ro
+      - mosquitto-data:/mosquitto/data
+      - mosquitto-log:/mosquitto/log
+    restart: unless-stopped
+    networks: [iot-net]
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-local_root_change_me}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-iot}
+      MYSQL_USER: ${MYSQL_USER:-iot}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-local_iot_change_me}
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+    networks: [iot-net]
+
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    env_file:
+      - path: ./server/.env.example
+        required: true
+      - path: ./server/.env
+        required: false
+    environment:
+      PORT: 3000
+      MQTT_URL: mqtt://mosquitto:1883
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    restart: unless-stopped
+    networks: [iot-net]
+
+  packet-loss-collector:
+    profiles: ["measurement"]
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    env_file:
+      - path: ./server/.env.example
+        required: true
+      - path: ./server/.env
+        required: false
+    environment:
+      MQTT_URL: mqtt://mosquitto:1883
+      PACKET_LOSS_DEVICE_ID: ESP32_PACKET_LOSS_DEMO
+    command: ["node", "packet_loss_backend.js"]
+    volumes:
+      - ./server/packet_loss_data:/app/packet_loss_data
+    depends_on:
+      mosquitto:
+        condition: service_started
+    networks: [iot-net]
+
+volumes:
+  mysql-data:
+  mosquitto-data:
+  mosquitto-log:
+
+networks:
+  iot-net:
+    driver: bridge
+

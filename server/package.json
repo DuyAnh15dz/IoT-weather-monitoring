@@ -1,0 +1,19 @@
+{
+  "name": "iot-environmental-backend",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Node.js backend for IoT Environmental Monitoring and Alert System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "simulate": "node simulate.js",
+    "simulate:weatherapi": "node simulate-weatherapi.js",
+    "check": "node --check server.js && node --check db.js && node --check rules.js && node --check nchmf.js && node --check weatherapi.js && node --check simulate.js && node --check simulate-weatherapi.js && node --check packet_loss_backend.js"
+  },
+  "dependencies": {
+    "express": "4.21.2",
+    "mqtt": "5.10.4",
+    "mysql2": "3.11.4",
+    "ws": "8.18.0"
+  }
+}

@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IoT Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #e9eff1;
+    --surface: #ffffff;
+    --ink: #12242c;
+    --muted: #5d727c;
+    --line: #d3dde1;
+    --accent: #0b7a6f;
+    --accent-soft: #d8efec;
+    --ok: #1f8a4c;
+    --bad: #b4491b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1a1f;
+      --surface: #15252c;
+      --ink: #e6f0f2;
+      --muted: #93aab3;
+      --line: #27404a;
+      --accent: #4fd1bf;
+      --accent-soft: #19393a;
+      --ok: #5fd08a;
+      --bad: #f0976b;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.45;
+  }
+
+  header {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 20px 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 24px;
+  }
+  h1 { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; }
+  .device { color: var(--muted); font-size: 0.95rem; }
+
+  .states { display: flex; gap: 16px; font-size: 0.9rem; color: var(--muted); }
+  .state::before {
+    content: "";
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+    background: var(--muted);
+  }
+  .state[data-state="up"]::before { background: var(--ok); }
+  .state[data-state="down"]::before { background: var(--bad); }
+
+  .layout {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 780px) { .layout { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .reading {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 16px 18px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-left: 4px solid transparent;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .reading[aria-pressed="true"] { border-left-color: var(--accent); background: var(--accent-soft); }
+  .reading:focus-visible, .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .reading .name { color: var(--muted); }
+  .reading .value { font-size: 2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .reading .unit { margin-left: 4px; font-size: 1rem; font-weight: 500; color: var(--muted); }
+
+  .empty { margin: 0; padding: 20px 18px; color: var(--muted); }
+
+  .control {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+  }
+  .alarm-controls { display: grid; gap: 8px; padding: 0 18px 16px; }
+  .alarm-controls button { padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+  .alarm-controls .alert-button { background: var(--bad); border-color: var(--bad); color: #fff; }
+  .alarm-controls button:disabled { opacity: .5; cursor: not-allowed; }
+  .switch {
+    min-width: 72px;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .switch:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .chart-head { padding: 16px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .chart-head h2 { margin: 0; font-size: 1.1rem; font-weight: 600; }
+  .chart-head p { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; }
+  .range-control { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+  .range-control select, .range-control input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+  .chart-wrap { position: relative; height: 360px; padding: 12px 16px 16px; }
+  @media (max-width: 780px) { .chart-head { align-items: flex-start; flex-direction: column; } .chart-wrap { height: 280px; } }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>IoT Monitor</h1>
+    <div class="device">Thiết bị: <span id="device-name">—</span></div>
+  </div>
+  <div class="states">
+    <span class="state" id="link-state" data-state="down">Server: đang kết nối</span>
+    <span class="state" id="device-state" data-state="unknown">Thiết bị: chưa rõ</span>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="panel" aria-label="Giá trị hiện tại">
+    <div id="readings"></div>
+    <p class="empty" id="empty">Chưa có dữ liệu. Hãy bật ESP32 (hoặc chạy <code>npm run simulate</code>).</p>
+    <div class="control">
+      <span>Trạng thái cảnh báo</span>
+      <span id="alarm-state">Đang tắt</span>
+    </div>
+    <div class="alarm-controls">
+      <button class="alert-button" id="send-alert" disabled>Kiểm tra còi và đèn</button>
+      <button id="clear-alert" disabled>Xác nhận cảnh báo / tắt còi và đèn</button>
+    </div>
+    <div id="alert-list" class="empty" aria-live="polite">Không có cảnh báo đang hoạt động. Bản tin quốc gia lấy từ RSS NCHMF.</div>
+    <div id="device-meta" class="empty">Thiết bị chưa gửi trạng thái.</div>
+  </aside>
+
+  <section class="panel" aria-label="Biểu đồ">
+    <div class="chart-head">
+      <div><h2 id="chart-title">Chọn một cảm biến</h2>
+      <p id="chart-subtitle">1 giờ qua, tự cập nhật theo thời gian thực</p></div>
+      <label class="range-control" for="range-select">Khoảng xem
+        <select id="range-select"><option value="60">1 giờ qua</option><option value="1440">24 giờ qua</option><option value="10080">7 ngày qua</option><option value="date">Chọn ngày (7 ngày qua)</option></select>
+        <input id="day-select" type="date" aria-label="Chọn ngày trong 7 ngày qua" hidden>
+      </label>
+    </div>
+    <div class="chart-wrap"><canvas id="chart"></canvas></div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+  const UNITS = { temperature: '°C', humidity: '%', wind_speed: 'm/s', cloud_cover: '%' };
+  const NAMES = { temperature: 'Nhiệt độ', humidity: 'Độ ẩm', cloud_cover: 'Độ che phủ mây WeatherAPI', wind_speed: 'Tốc độ gió WeatherAPI' };
+  const MAX_POINTS = 12000;
+
+  const $ = (id) => document.getElementById(id);
+  const readingsEl = $('readings');
+  const emptyEl = $('empty');
+  const alertBtn = $('send-alert');
+  const clearAlertBtn = $('clear-alert');
+
+  let deviceId = null;
+  let selected = null;
+  let rangeMinutes = 60;
+  let selectedDay = null;
+  let historyRequestId = 0;
+  let alarmLedOn = false;
+  const activeAlerts = new Map();
+  let chart;
+  let externalWindFreshness = 'unavailable';
+
+  const fmt = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+  const timeLabel = (ts) => new Date(ts).toLocaleString('vi-VN', rangeMinutes >= 1440
+    ? { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }
+    : { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const rangeText = () => selectedDay
+    ? `Ngày ${new Date(`${selectedDay}T00:00:00`).toLocaleDateString('vi-VN')}`
+    : rangeMinutes >= 10080 ? '7 ngày qua' : rangeMinutes >= 1440 ? '24 giờ qua' : '1 giờ qua';
+  function activeWindow() {
+    if (selectedDay) {
+      const [year, month, day] = selectedDay.split('-').map(Number);
+      const start = new Date(year, month - 1, day);
+      return { start, end: new Date(year, month - 1, day + 1) };
+    }
+    return { start: new Date(Date.now() - rangeMinutes * 60 * 1000), end: new Date() };
+  }
+  const rangeStart = () => activeWindow().start.getTime();
+  function updateChartWindow() {
+    const { start, end } = activeWindow();
+    chart.options.scales.x.min = rangeStart();
+    chart.options.scales.x.max = end.getTime() - (selectedDay ? 1 : 0);
+    chart.options.scales.x.title.text = `Thời gian (${rangeText()})`;
+    chart.update('none');
+  }
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  // ---------- Biểu đồ ----------
+  function initChart() {
+    chart = new Chart($('chart'), {
+      type: 'line',
+      data: { datasets: [{ data: [], parsing: false, borderWidth: 2, pointRadius: 2, tension: 0.3, fill: true }] },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { type: 'linear', min: Date.now() - 60 * 60 * 1000, max: Date.now(), ticks: { maxTicksLimit: 7, callback: (value) => timeLabel(Number(value)) }, title: { display: true, text: 'Thời gian (1 giờ qua)' } },
+          y: { grace: '10%' },
+        },
+      },
+    });
+    applyTheme();
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+  }
+
+  function applyTheme() {
+    const accent = css('--accent');
+    const ds = chart.data.datasets[0];
+    ds.borderColor = accent;
+    ds.backgroundColor = accent + '22';
+    for (const axis of Object.values(chart.options.scales)) {
+      axis.ticks.color = css('--muted');
+      axis.grid = { color: css('--line') };
+    }
+    chart.update('none');
+  }
+
+  function pushPoint(ts, value) {
+    const { start, end } = activeWindow();
+    if (ts >= start.getTime() && ts < end.getTime()) chart.data.datasets[0].data.push({ x: ts, y: value });
+    chart.data.datasets[0].data = chart.data.datasets[0].data.filter(point => point.x >= start.getTime() && point.x < end.getTime()).slice(-MAX_POINTS);
+    updateChartWindow();
+  }
+
+  async function loadHistory(sensor) {
+    try {
+      let rows;
+      const requestId = ++historyRequestId;
+      const requestedRange = rangeMinutes;
+      const requestedDay = selectedDay;
+      const { start, end } = activeWindow();
+      const from = start.toISOString();
+      const to = new Date(end.getTime() - (selectedDay ? 1 : 0)).toISOString();
+      if (sensor === 'wind_speed' || sensor === 'cloud_cover') {
+        const params = new URLSearchParams({ from, to, limit: String(MAX_POINTS) });
+        const res = await fetch(`/api/v1/weather/history?${params}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        rows = (await res.json()).filter(r => (sensor === 'wind_speed' ? r.wind_speed_mps : r.cloud_cover_percent) !== null)
+          .map((r) => ({ ts: new Date(r.received_at).getTime(), value: Number(sensor === 'wind_speed' ? r.wind_speed_mps : r.cloud_cover_percent) }))
+          .filter(r => Number.isFinite(r.value));
+      } else {
+        const params = new URLSearchParams({ sensor, from, to, limit: String(MAX_POINTS) });
+        const res = await fetch(`/api/history?${params}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        rows = await res.json();
+      }
+      if (sensor !== selected || requestId !== historyRequestId || requestedRange !== rangeMinutes || requestedDay !== selectedDay) return;
+      const recent = rows.slice(-MAX_POINTS);
+      chart.data.datasets[0].data = recent.map((r) => ({ x: r.ts, y: r.value }));
+      updateChartWindow();
+    } catch (err) {
+      console.error('Không tải được lịch sử:', err);
+      if (sensor === selected && sensor === 'wind_speed') $('chart-subtitle').textContent = 'Không tải được lịch sử tốc độ gió từ WeatherAPI';
+    }
+  }
+  function select(sensor) {
+    selected = sensor;
+    for (const btn of readingsEl.children) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.sensor === sensor));
+    }
+    const unit = UNITS[sensor] ? ` (${UNITS[sensor]})` : '';
+    $('chart-title').textContent = (NAMES[sensor] || sensor) + unit;
+    updateChartSubtitle();
+    chart.options.scales.y.min = sensor === 'cloud_cover' ? 0 : undefined;
+    chart.options.scales.y.max = sensor === 'cloud_cover' ? 100 : undefined;
+    chart.options.scales.y.title = { display: sensor === 'cloud_cover', text: sensor === 'cloud_cover' ? 'Độ che phủ mây (%)' : '' };
+    chart.update('none');
+    loadHistory(sensor);
+  }
+
+  // ---------- Giá trị hiện tại ----------
+  function updateChartSubtitle() {
+    if (selected === 'wind_speed' || selected === 'cloud_cover') {
+      const freshness = externalWindFreshness === 'current' ? 'đang mới' : externalWindFreshness === 'stale' ? 'đã cũ' : 'chưa có dữ liệu';
+      $('chart-subtitle').textContent = `WeatherAPI · ${rangeText()} · dữ liệu ${freshness}`;
+    } else {
+      $('chart-subtitle').textContent = `${rangeText()}, tự cập nhật theo thời gian thực`;
+    }
+  }
+
+  function renderReading(sensor, value) {
+    let btn = readingsEl.querySelector(`[data-sensor="${CSS.escape(sensor)}"]`);
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.className = 'reading';
+      btn.dataset.sensor = sensor;
+      btn.setAttribute('aria-pressed', 'false');
+      btn.innerHTML = '<span class="name"></span><span class="value"><span class="num"></span><span class="unit"></span></span>';
+      btn.querySelector('.name').textContent = NAMES[sensor] || sensor;
+      btn.querySelector('.unit').textContent = UNITS[sensor] || '';
+      btn.addEventListener('click', () => select(sensor));
+      readingsEl.appendChild(btn);
+      emptyEl.hidden = true;
+      if (!selected) select(sensor);
+    }
+    btn.querySelector('.num').textContent = value === null ? '—' : fmt(value);
+  }
+
+  function renderExternalWeather(reading, freshness) {
+    externalWindFreshness = freshness || 'unavailable';
+    const value = reading && reading.wind_speed_mps !== undefined && reading.wind_speed_mps !== null
+      ? Number(reading.wind_speed_mps) : null;
+    renderReading('wind_speed', Number.isFinite(value) ? value : null);
+    const cloudValue = reading && reading.cloud_cover_percent !== undefined && reading.cloud_cover_percent !== null
+      ? Number(reading.cloud_cover_percent) : null;
+    renderReading('cloud_cover', Number.isFinite(cloudValue) ? cloudValue : null);
+    const button = readingsEl.querySelector('[data-sensor="wind_speed"] .name');
+    if (button) {
+      button.textContent = externalWindFreshness === 'stale'
+        ? 'Tốc độ gió WeatherAPI · dữ liệu cũ'
+        : externalWindFreshness === 'current'
+          ? 'Tốc độ gió WeatherAPI'
+          : 'Tốc độ gió WeatherAPI · chưa có dữ liệu';
+    }
+    const cloudButton = readingsEl.querySelector('[data-sensor="cloud_cover"] .name');
+    if (cloudButton) cloudButton.textContent = externalWindFreshness === 'stale'
+      ? 'Độ che phủ mây WeatherAPI · dữ liệu cũ'
+      : externalWindFreshness === 'current'
+          ? `Độ che phủ mây · ${Number.isFinite(cloudValue) && cloudValue >= 50 ? 'râm mát' : 'ít mây'}`
+        : 'Độ che phủ mây WeatherAPI · chưa có dữ liệu';
+    updateChartSubtitle();
+  }
+  function renderAlarm() {
+    $('alarm-state').textContent = alarmLedOn ? 'Còi và đèn đang bật' : 'Đang tắt';
+    const list = $('alert-list');
+    list.replaceChildren();
+    if (!activeAlerts.size) { list.textContent = 'Không có cảnh báo đang hoạt động.'; return; }
+    for (const alert of activeAlerts.values()) {
+      const item = document.createElement('p');
+      const label = document.createElement('span');
+      label.textContent = `${alert.message || alert.rule_code} · ${alert.device_id}`;
+      item.appendChild(label);
+      if (alert.source_url) {
+        const link = document.createElement('a');
+        link.href = alert.source_url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = ' · Bản tin chính thức';
+        item.appendChild(link);
+      }
+      list.appendChild(item);
+    }
+  }
+
+  function onReading(sensor, value, ts, live) {
+    if (sensor === 'relay' || sensor === 'light') return; // old LDR history remains in SQL but is no longer shown
+    if (sensor === 'wind_speed') return; // wind history comes from WeatherAPI, not legacy sensor data
+    renderReading(sensor, value);
+    if (live && sensor === selected) pushPoint(ts, value);
+  }
+
+  function setState(el, state, text) {
+    el.dataset.state = state;
+    el.textContent = text;
+  }
+
+  function setDeviceState(status) {
+    const el = $('device-state');
+    if (status === 'online') setState(el, 'up', 'Thiết bị: online');
+    else if (status === 'offline') setState(el, 'down', 'Thiết bị: offline');
+    else if (status === 'stale') setState(el, 'unknown', 'Thiết bị: dữ liệu đã cũ');
+    else setState(el, 'unknown', 'Thiết bị: chưa rõ');
+    alertBtn.disabled = clearAlertBtn.disabled = status !== 'online' || !deviceId;
+  }
+
+  // ---------- WebSocket ----------
+  let ws;
+  function connect() {
+    const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
+    ws = new WebSocket(`${scheme}://${location.host}/ws`);
+
+    ws.onopen = () => setState($('link-state'), 'up', 'Server: đã kết nối');
+    ws.onclose = () => {
+      setState($('link-state'), 'down', 'Server: mất kết nối, đang thử lại');
+      alertBtn.disabled = clearAlertBtn.disabled = true;
+      setTimeout(connect, 2000);
+    };
+
+    ws.onmessage = (event) => {
+      const websocketReceivedAtMs = Date.now();
+      const websocketReceivedAtMonotonicMs = performance.now();
+      const msg = JSON.parse(event.data);
+
+      if (msg.type === 'snapshot') {
+        deviceId = msg.device;
+        $('device-name').textContent = deviceId;
+        setDeviceState(msg.status);
+        alertBtn.disabled = clearAlertBtn.disabled = msg.status !== 'online';
+        renderExternalWeather(msg.external_weather, msg.external_weather?.freshness);
+        activeAlerts.clear();
+        (msg.alerts || []).filter(a => a.status === 'active').forEach(a => activeAlerts.set(`${a.device_id}:${a.rule_code}`, a));
+        alarmLedOn = activeAlerts.size > 0;
+        renderAlarm();
+        renderDeviceMeta(msg.devices || []);
+        msg.latest.forEach((r) => onReading(r.sensor, r.value, r.ts, false));
+        refreshWeatherStatus();
+      } else if (msg.type === 'reading' && msg.device === deviceId) {
+        const dashboardUpdateStartedAtMs = performance.now();
+        onReading(msg.sensor, msg.value, msg.ts, true);
+        const dashboardUpdateDurationMs = performance.now() - dashboardUpdateStartedAtMs;
+        const sampledAtMs = Date.parse(msg.sampled_at_utc || '');
+        const backendReceivedAtMs = Number(msg.ts);
+        const backendBroadcastAtMs = Date.parse(msg.broadcasted_at_utc || '');
+        const hasSampleTime = Number.isFinite(sampledAtMs);
+        const hasBackendTime = Number.isFinite(backendReceivedAtMs);
+        const hasBackendBroadcastTime = Number.isFinite(backendBroadcastAtMs);
+        console.info('[DATA_LATENCY]', JSON.stringify({
+          device_id: msg.device,
+          message_id: msg.message_id || null,
+          sensor: msg.sensor,
+          value: msg.value,
+          sampled_at_utc: msg.sampled_at_utc || null,
+          backend_received_at_utc: msg.received_at || null,
+          backend_broadcast_at_utc: msg.broadcasted_at_utc || null,
+          websocket_received_at_utc: new Date(websocketReceivedAtMs).toISOString(),
+          sensor_to_backend_ms: hasSampleTime && hasBackendTime ? backendReceivedAtMs - sampledAtMs : null,
+          backend_processing_to_broadcast_ms: hasBackendTime && hasBackendBroadcastTime ? backendBroadcastAtMs - backendReceivedAtMs : null,
+          broadcast_to_browser_ms: hasBackendBroadcastTime ? websocketReceivedAtMs - backendBroadcastAtMs : null,
+          backend_received_to_browser_ms: hasBackendTime ? websocketReceivedAtMs - backendReceivedAtMs : null,
+          database_save_ms: Number.isFinite(Number(msg.database_save_ms)) ? Number(msg.database_save_ms) : null,
+          rule_evaluation_ms: Number.isFinite(Number(msg.rule_evaluation_ms)) ? Number(msg.rule_evaluation_ms) : null,
+          sensor_to_browser_ms: hasSampleTime ? websocketReceivedAtMs - sampledAtMs : null,
+          websocket_to_dashboard_update_ms: performance.now() - websocketReceivedAtMonotonicMs,
+          dashboard_update_duration_ms: dashboardUpdateDurationMs,
+        }));
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          console.info('[DATA_FRAME]', JSON.stringify({
+            device_id: msg.device,
+            message_id: msg.message_id || null,
+            websocket_to_two_frame_callbacks_ms: performance.now() - websocketReceivedAtMonotonicMs,
+          }));
+        }));
+      } else if (msg.type === 'weather.external.updated') {
+        renderExternalWeather(msg, msg.freshness || 'current');
+        if (selected === 'wind_speed' && Number.isFinite(Number(msg.wind_speed_mps))) pushPoint(Date.parse(msg.received_at), Number(msg.wind_speed_mps));
+        if (selected === 'cloud_cover' && Number.isFinite(Number(msg.cloud_cover_percent))) pushPoint(Date.parse(msg.received_at), Number(msg.cloud_cover_percent));
+      } else if (msg.type === 'status' && msg.device === deviceId) {
+        setDeviceState(msg.status);
+      } else if (msg.type === 'device.status_changed' && msg.device_id === deviceId) {
+        if (typeof msg.led === 'boolean') alarmLedOn = msg.led;
+        renderAlarm();
+        setDeviceState(msg.status);
+        refreshDevices();
+      } else if (msg.type === 'alert.triggered' && msg.device_id === deviceId) {
+        activeAlerts.set(`${msg.device_id}:${msg.rule_code}`, msg);
+        alarmLedOn = true;
+        renderAlarm();
+      } else if (msg.type === 'alert.cleared' && msg.device_id === deviceId) {
+        activeAlerts.delete(`${msg.device_id}:${msg.rule_code}`);
+        alarmLedOn = activeAlerts.size > 0;
+        renderAlarm();
+      }
+    };
+  }
+
+  async function refreshWeatherStatus() {
+    try {
+      const res = await fetch('/api/v1/weather/latest');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const result = await res.json();
+      renderExternalWeather(result.reading, result.status);
+    } catch (err) {
+      console.error('Không tải được trạng thái WeatherAPI:', err);
+    }
+  }
+  function sendCommand(command) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(JSON.stringify({ type: 'command', alert: command }));
+  }
+  function renderDeviceMeta(devices) {
+    const container = $('device-meta');
+    container.replaceChildren();
+    if (!devices.length) { container.textContent = 'Chưa có metadata thiết bị trong cơ sở dữ liệu.'; return; }
+    for (const device of devices) {
+      const row = document.createElement('div');
+      const seen = device.last_seen_at ? new Date(device.last_seen_at).toLocaleString('vi-VN') : 'chưa có';
+      row.textContent = `${device.device_id} · ${device.status} · lần cuối: ${seen}`;
+      container.appendChild(row);
+    }
+  }
+  async function refreshDevices() {
+    try {
+      const response = await fetch('/api/v1/devices');
+      if (response.ok) {
+        const devices = await response.json();
+        renderDeviceMeta(devices);
+        const current = devices.find(item => item.device_id === deviceId);
+        if (current) setDeviceState(current.status);
+      }
+    } catch {}
+  }
+  alertBtn.addEventListener('click', () => sendCommand(true));
+  clearAlertBtn.addEventListener('click', () => sendCommand(false));
+  $('range-select').addEventListener('change', (event) => {
+    const value = event.target.value;
+    const dateMode = value === 'date';
+    $('day-select').hidden = !dateMode;
+    selectedDay = dateMode ? $('day-select').value : null;
+    const selectedRange = Number(value);
+    if (!dateMode) rangeMinutes = [60, 1440, 10080].includes(selectedRange) ? selectedRange : 60;
+    updateChartSubtitle();
+    updateChartWindow();
+    if (selected) loadHistory(selected);
+  });
+  $('day-select').addEventListener('change', (event) => {
+    selectedDay = event.target.value;
+    updateChartSubtitle();
+    updateChartWindow();
+    if (selected) loadHistory(selected);
+  });
+  function setDayPickerBounds() {
+    const today = new Date();
+    const asInputDate = (date) => {
+      const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+      return local.toISOString().slice(0, 10);
+    };
+    const min = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6);
+    $('day-select').min = asInputDate(min);
+    $('day-select').max = asInputDate(today);
+    if (!$('day-select').value) $('day-select').value = asInputDate(today);
+  }
+
+  setDayPickerBounds();
+  initChart();
+  refreshWeatherStatus();
+  setInterval(refreshWeatherStatus, 60_000);
+  setInterval(refreshDevices, 60_000);
+  setInterval(() => {
+    updateChartWindow();
+  }, 30_000);
+  connect();
+</script>
+</body>
+</html>
