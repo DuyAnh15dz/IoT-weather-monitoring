@@ -102,6 +102,13 @@ docker compose down
 
 Lệnh trên giữ volume MySQL. `docker compose down -v` sẽ xóa dữ liệu local trong volume.
 
+## Demo cố vấn Gemini
+
+Dashboard yêu cầu đăng nhập admin. Khung chat gọi POST /api/v1/advisor/chat từ backend Node.js. Backend ghép câu hỏi với hồ sơ doanh nghiệp và khu/ao đã lưu trong MySQL, hướng dẫn demo được chọn theo từ khóa, cùng số đo cảm biến/thời tiết/cảnh báo hiện có. Gemini chỉ được gọi từ server; trình duyệt không nhận API key.
+
+Cấu hình GEMINI_API_KEY và GEMINI_MODEL trong server/.env. Khi chưa có key, dashboard hiển thị hướng dẫn cấu hình. Free Tier có quota giới hạn; hết quota thì chờ rồi thử lại. Hồ sơ vườn/ao và hướng dẫn đang là dữ liệu demo, chưa phải kho tài liệu chuyên môn đã kiểm duyệt.
+
+Dashboard yêu cầu đăng nhập. Tài khoản admin demo được tạo từ DEMO_ADMIN_USERNAME và DEMO_ADMIN_PASSWORD trong server/.env.example khi database khởi tạo lần đầu. Hãy đổi mật khẩu mẫu trước khi dùng. Form khu trồng/ao nuôi lưu dữ liệu theo doanh nghiệp trong MySQL; session bị xóa khi backend khởi động lại.
 ## Firmware ESP32
 
 Firmware nằm tại `firmware/arduino/IoTWeatherStation/IoTWeatherStation.ino`. Chân hiện được cấu hình trong firmware:
@@ -115,11 +122,18 @@ Firmware nằm tại `firmware/arduino/IoTWeatherStation/IoTWeatherStation.ino`.
 
 Trước khi upload, sao chép `firmware/arduino/IoTWeatherStation/secrets.example.h` thành `secrets.h`, rồi điền Wi-Fi và broker credentials trên máy local. Không commit `secrets.h`. Board thật cần broker có thể truy cập từ LAN; `127.0.0.1` và hostname nội bộ Docker không truy cập được từ ESP32.
 
+
+## Dashboard demo trên Vercel
+
+Vercel phục vụ bản tĩnh từ `index.html`; API được proxy qua URL Cloudflare Tunnel trong `vercel.json`. Dashboard cập nhật qua REST polling mỗi 5 giây. Backend Docker và cửa sổ `cloudflared` trên laptop phải chạy để đăng nhập, xem dữ liệu và gửi lệnh. Quick Tunnel tạo URL tạm thời; khi URL đổi, cập nhật destination trong `vercel.json` rồi chạy `npx vercel --prod`. Giữ `index.html` ở root đồng bộ với `server/public/index.html` trước khi deploy.
 ## API và kênh realtime
 
 - `GET /health/live`, `GET /health/ready`
 - `GET /api/v1/readings/latest`, `GET /api/v1/readings`
 - `GET /api/v1/devices`, `GET /api/v1/alerts`
+- POST /api/v1/device/alert (admin): gửi lệnh còi/đèn từ dashboard
+- PATCH /api/v1/account/profile, GET/POST /api/v1/farm-units (admin)
+
 - `GET /api/v1/weather/latest`, `GET /api/v1/weather/history`
 - WebSocket: `/ws`
 
@@ -135,7 +149,7 @@ npm run check
 
 ## Giới hạn đã biết
 
-- Dashboard chưa có đăng nhập/xác thực người dùng.
+- Session demo lưu trong bộ nhớ và sẽ hết hiệu lực khi backend khởi động lại.
 - MQTT chưa dùng TLS; chỉ chạy broker trên máy local hoặc mạng tin cậy đã cấu hình phù hợp.
 - NCHMF RSS dùng lọc nội dung theo từ khóa/vùng và có thể bỏ sót bản tin địa phương.
 - Chưa hoàn thiện tương quan xác nhận, timeout và retry cho việc giao lệnh đến thiết bị.

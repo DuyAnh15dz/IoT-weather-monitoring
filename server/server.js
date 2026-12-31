@@ -16,6 +16,8 @@ const db = require('./db');
 const { RuleEngine } = require('./rules');
 const weatherApi = require('./weatherapi');
 const nchmf = require('./nchmf');
+const advisor = require('./advisor');
+const auth = require('./auth');
 
 const PORT = Number(process.env.PORT) || 3000;
 const DEVICE_ID = process.env.DEVICE_ID || 'ESP32_01';
@@ -55,6 +57,187 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.static(path.join(__dirname, 'public')));
+
+app.post('/api/v1/auth/login', async (req, res) => {
+  const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  if (!username || !password || username.length > 100 || password.length > 200) {
+    return res.status(400).json({ error: { code: 'INVALID_CREDENTIALS', message: 'Hãy nhập tên đăng nhập và mật khẩu.' } });
+  }
+  try {
+    const user = await auth.login(db, username, password, res);
+    if (!user) return res.status(401).json({ error: { code: 'LOGIN_FAILED', message: 'Tên đăng nhập hoặc mật khẩu chưa đúng.' } });
+    res.json({ user });
+  } catch (error) {
+    log('error', 'login failed', { error: error.message });
+    res.status(500).json({ error: { code: 'LOGIN_ERROR', message: 'Không thể đăng nhập lúc này.' } });
+  }
+});
+app.get('/api/v1/auth/session', auth.requireSession, (req, res) => res.json({ user: req.user }));
+app.post('/api/v1/auth/logout', auth.requireSession, (req, res) => { auth.logout(req, res); res.json({ ok: true }); });
+app.use('/api', auth.requireSession);
+
+app.patch('/api/v1/account/profile', auth.requireAdmin, async (req, res) => {
+  const displayName = typeof req.body?.display_name === 'string' ? req.body.display_name.trim() : '';
+  if (!displayName || displayName.length > 120) {
+    return res.status(400).json({ error: { message: 'Tên hiển thị cần từ 1 đến 120 ký tự.' } });
+  }
+  try {
+    await db.updateUserDisplayName(req.user.id, displayName);
+    req.user.display_name = displayName;
+    res.json({ user: req.user });
+  } catch (error) {
+    log('error', 'account profile update failed', { error: error.message });
+    res.status(500).json({ error: { message: 'Không lưu được tên hiển thị.' } });
+  }
+});
+app.get('/api/v1/business/profile', async (req, res) => {
+  try { res.json(await db.getBusinessProfile(req.user.business_id)); }
+  catch (error) { log('error', 'business profile query failed', { error: error.message }); res.status(500).json({ error: { message: 'Không tải được hồ sơ doanh nghiệp.' } }); }
+});
+app.get('/api/v1/farm-units', async (req, res) => {
+  try { res.json(await db.farmUnits(req.user.business_id)); }
+  catch (error) { log('error', 'farm units query failed', { error: error.message }); res.status(500).json({ error: { message: 'Không tải được danh sách khu và ao.' } }); }
+});
+app.post('/api/v1/farm-units', auth.requireAdmin, async (req, res) => {
+  const body = req.body || {};
+  const type = body.unit_type;
+  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  const cropSpecies = typeof body.crop_species === 'string' ? body.crop_species.trim() : '';
+  const area = Number(body.area_ha);
+  if (!['plot', 'pond'].includes(type) || !name || name.length > 120 || !cropSpecies || cropSpecies.length > 120 || !Number.isFinite(area) || area <= 0 || area > 100000) {
+    return res.status(400).json({ error: { message: 'Nhập loại khu vực, tên, diện tích lớn hơn 0 và cây trồng/loài nuôi hợp lệ.' } });
+  }
+  const stockedCount = body.stocked_count === '' || body.stocked_count == null ? null : Number(body.stocked_count);
+  const pondDepth = body.pond_depth_m === '' || body.pond_depth_m == null ? null : Number(body.pond_depth_m);
+  if ((stockedCount !== null && (!Number.isInteger(stockedCount) || stockedCount < 0)) || (pondDepth !== null && (!Number.isFinite(pondDepth) || pondDepth <= 0))) {
+    return res.status(400).json({ error: { message: 'Số lượng thả phải là số nguyên không âm; độ sâu ao phải lớn hơn 0.' } });
+  }
+  const plantingDate = body.planting_date ? String(body.planting_date) : null;
+  if (plantingDate && !/^\d{4}-\d{2}-\d{2}$/.test(plantingDate)) return res.status(400).json({ error: { message: 'Ngày gieo trồng/thả giống không hợp lệ.' } });
+  try {
+    const id = await db.createFarmUnit(req.user.business_id, {
+      unit_type: type, name, area_ha: area, crop_species: cropSpecies,
+      cultivation_method: String(body.cultivation_method || '').trim().slice(0, 160),
+      irrigation_schedule: String(body.irrigation_schedule || '').trim().slice(0, 255),
+      planting_date: plantingDate, cycle_stage: String(body.cycle_stage || '').trim().slice(0, 120),
+      stocked_count: type === 'pond' ? stockedCount : null, pond_depth_m: type === 'pond' ? pondDepth : null,
+    });
+    res.status(201).json({ id, unit: (await db.farmUnits(req.user.business_id)).find(item => item.id === id) });
+  } catch (error) {
+    log('error', 'farm unit create failed', { error: error.message });
+    res.status(500).json({ error: { message: 'Không lưu được hồ sơ khu vực.' } });
+  }
+});
+app.delete('/api/v1/farm-units/:id', auth.requireAdmin, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({ error: { message: 'Mã khu vực không hợp lệ.' } });
+  try {
+    const deleted = await db.deleteFarmUnit(req.user.business_id, id);
+    if (!deleted) return res.status(404).json({ error: { message: 'Không tìm thấy khu vực.' } });
+    res.json({ ok: true });
+  } catch (error) {
+    log('error', 'farm unit delete failed', { error: error.message });
+    res.status(500).json({ error: { message: 'Không xóa được hồ sơ khu vực.' } });
+  }
+});
+
+app.post('/api/v1/device/alert', auth.requireAdmin, async (req, res) => {
+  if (typeof req.body?.alert !== 'boolean') {
+    return res.status(400).json({ error: { message: 'Lệnh cảnh báo không hợp lệ.' } });
+  }
+  try {
+    if (req.body.alert) {
+      await publishCommand({ command_id: crypto.randomUUID(), device_id: DEVICE_ID, alert: true, led: true, buzzer: true,
+        reason: 'dashboard_manual_command', oled_message: 'KIEM TRA CANH BAO', alert_message: 'Kiểm tra còi và đèn từ dashboard' });
+    } else {
+      await ruleEngine.acknowledge(DEVICE_ID, publishCommand, db, broadcast);
+    }
+    res.json({ ok: true });
+  } catch (error) {
+    log('error', 'manual alert command failed', { error: error.message });
+    res.status(503).json({ error: { message: 'Không gửi được lệnh tới ESP32.' } });
+  }
+});
+const advisorRequestTimes = new Map();
+
+app.post('/api/v1/advisor/chat', async (req, res) => {
+  const now = Date.now();
+  const requestKey = req.ip || 'unknown';
+  const recent = (advisorRequestTimes.get(requestKey) || []).filter(time => now - time < 60_000);
+  if (recent.length >= 12) return res.status(429).json({ error: { code: 'ADVISOR_RATE_LIMIT', message: 'Bản demo giới hạn 12 câu hỏi mỗi phút. Chờ một chút rồi thử lại.' } });
+  recent.push(now);
+  advisorRequestTimes.set(requestKey, recent);
+  if (advisorRequestTimes.size > 1000) {
+    for (const [key, times] of advisorRequestTimes) {
+      if (!times.length || now - times[times.length - 1] > 60_000) advisorRequestTimes.delete(key);
+    }
+  }
+
+  const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
+  if (!question || question.length > 1000) {
+    return res.status(400).json({ error: { code: 'INVALID_QUESTION', message: 'Câu hỏi cần có từ 1 đến 1000 ký tự.' } });
+  }
+  const rawHistory = Array.isArray(req.body?.history) ? req.body.history.slice(-6) : [];
+  const history = rawHistory
+    .filter(item => item && (item.role === 'user' || item.role === 'model') && typeof item.text === 'string')
+    .map(item => ({ role: item.role, text: item.text.slice(0, 1000) }));
+
+  let liveContext = { device_id: DEVICE_ID, data_status: 'Chưa kết nối cơ sở dữ liệu cảm biến.' };
+  try {
+    const [readings, weather, alerts] = await Promise.all([
+      db.latest(DEVICE_ID),
+      db.latestExternalWeather(),
+      db.alerts(DEVICE_ID),
+    ]);
+    liveContext = {
+      device_id: DEVICE_ID,
+      sensor_readings: readings.map(row => ({
+        temperature_c: row.temperature_c,
+        humidity_percent: row.humidity_percent,
+        wind_speed_mps: row.wind_speed_mps,
+        recorded_at: row.recorded_at,
+      })),
+      weather: weather ? {
+        provider: weather.provider,
+        location: weather.location_label,
+        wind_speed_mps: weather.wind_speed_mps,
+        wind_direction: weather.wind_dir,
+        cloud_cover_percent: weather.cloud_cover_percent,
+        recorded_at: weather.recorded_at,
+      } : null,
+      active_alerts: alerts.filter(item => item.status === 'active').slice(0, 10).map(item => ({
+        message: item.message, source: item.source, triggered_at: item.triggered_at,
+      })),
+      data_status: 'Hồ sơ khu/ao lấy từ doanh nghiệp đang đăng nhập; số đo thực tế chỉ xuất hiện khi thiết bị/API đã gửi dữ liệu.',
+    };
+  } catch (error) {
+    log('warn', 'advisor context unavailable; continuing with demo profile only', { error: error.message });
+  }
+
+  try {
+    const farmProfile = await db.getBusinessProfile(req.user.business_id);
+    const result = await advisor.askGemini({ question, history, liveContext, farmProfile });
+    res.json({
+      answer: result.answer,
+      model: result.model,
+      demo: true,
+      context_sources: [
+        ('Hồ sơ doanh nghiệp: ' + (farmProfile?.name || 'chưa có')),
+        'Số đo cảm biến/API hiện có (nếu đã kết nối)',
+        ...result.guides.flatMap(guide => [guide.title, ...(guide.sources || []).map(source => source.title + ': ' + source.url)]),
+      ],
+    });
+  } catch (error) {
+    const status = error.code === 'GEMINI_NOT_CONFIGURED' ? 503
+      : error.code === 'GEMINI_QUOTA' ? 429
+        : error.code === 'GEMINI_UNAVAILABLE' ? 503 : 502;
+    if (error.code !== 'GEMINI_NOT_CONFIGURED') {
+      log('warn', 'advisor generation failed', { code: error.code, status: error.status || null });
+    }
+    res.status(status).json({ error: { code: error.code || 'ADVISOR_FAILED', message: error.message } });
+  }
+});
 
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16 * 1024 });
@@ -196,7 +379,9 @@ app.get('/api/history', async (req, res) => {
   } catch { res.status(500).json({ error: 'database error' }); }
 });
 
-wss.on('connection', async socket => {
+wss.on('connection', async (socket, request) => {
+  const session = auth.getSessionFromRequest(request);
+  if (!session) { socket.close(1008, 'Authentication required'); return; }
   try {
     const [latest, devices, alerts, externalWeather] = await Promise.all([db.latest(DEVICE_ID), db.devices(), db.alerts(DEVICE_ID), db.latestExternalWeather()]);
     const compatibilityRows = latest.flatMap(row => Object.entries(SENSOR_FIELDS)

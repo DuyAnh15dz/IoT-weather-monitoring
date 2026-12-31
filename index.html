@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cố vấn Nông nghiệp &amp; Thủy sản</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #e9eff1;
+    --surface: #ffffff;
+    --ink: #12242c;
+    --muted: #5d727c;
+    --line: #d3dde1;
+    --accent: #0b7a6f;
+    --accent-soft: #d8efec;
+    --ok: #1f8a4c;
+    --bad: #b4491b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1a1f;
+      --surface: #15252c;
+      --ink: #e6f0f2;
+      --muted: #93aab3;
+      --line: #27404a;
+      --accent: #4fd1bf;
+      --accent-soft: #19393a;
+      --ok: #5fd08a;
+      --bad: #f0976b;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.45;
+  }
+
+  header {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 20px 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 24px;
+  }
+  h1 { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; }
+  .device { color: var(--muted); font-size: 0.95rem; }
+
+  .states { display: flex; gap: 16px; font-size: 0.9rem; color: var(--muted); }
+  .state::before {
+    content: "";
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+    background: var(--muted);
+  }
+  .state[data-state="up"]::before { background: var(--ok); }
+  .state[data-state="down"]::before { background: var(--bad); }
+
+  .layout {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 780px) { .layout { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .reading {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 16px 18px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-left: 4px solid transparent;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .reading[aria-pressed="true"] { border-left-color: var(--accent); background: var(--accent-soft); }
+  .reading:focus-visible, .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .reading .name { color: var(--muted); }
+  .reading .value { font-size: 2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .reading .unit { margin-left: 4px; font-size: 1rem; font-weight: 500; color: var(--muted); }
+
+  .empty { margin: 0; padding: 20px 18px; color: var(--muted); }
+
+  .control {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+  }
+  .alarm-controls { display: grid; gap: 8px; padding: 0 18px 16px; }
+  .alarm-controls button { padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+  .alarm-controls .alert-button { background: var(--bad); border-color: var(--bad); color: #fff; }
+  .alarm-controls button:disabled { opacity: .5; cursor: not-allowed; }
+  .switch {
+    min-width: 72px;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .switch:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .chart-head { padding: 16px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .chart-head h2 { margin: 0; font-size: 1.1rem; font-weight: 600; }
+  .chart-head p { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; }
+  .range-control { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+  .range-control select, .range-control input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+  .chart-wrap { position: relative; height: 360px; padding: 12px 16px 16px; }
+  @media (max-width: 780px) { .chart-head { align-items: flex-start; flex-direction: column; } .chart-wrap { height: 280px; } }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+  :root {
+    color-scheme: light;
+    --bg: #f4f7f2; --surface: #fff; --ink: #183126; --muted: #708078;
+    --line: #e1e9e2; --accent: #287a52; --accent-soft: #e8f3e9;
+    --ok: #30875a; --bad: #bd6549; --deep: #173a2c;
+  }
+  body { background: var(--bg); color: var(--ink); }
+  .topbar { max-width: none; padding: 14px clamp(18px, 4vw, 56px); min-height: 76px; align-items: center; border-bottom: 1px solid var(--line); background: #fff; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark { width: 42px; height: 42px; border-radius: 14px; background: var(--deep); color: #fff; display: grid; place-items: center; font-size: 21px; font-weight: 700; }
+  .brand h1 { font-size: 1.12rem; letter-spacing: -.025em; }
+  .brand p { margin: 0 0 1px; color: var(--muted); font-size: .7rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
+  .brand small { color: var(--muted); font-size: .78rem; }
+  .top-actions { display: flex; align-items: center; gap: 15px; }
+  .demo-tag { padding: 7px 10px; background: #fff4d9; color: #80611d; border-radius: 999px; font-size: .75rem; font-weight: 700; }
+  .profile-chip { display: flex; align-items: center; gap: 9px; font-size: .82rem; font-weight: 700; }
+  .profile-avatar { width: 34px; height: 34px; border-radius: 50%; background: #dfece2; color: var(--deep); display: grid; place-items: center; }
+  .states { font-size: .76rem; gap: 12px; }
+  .app-shell { max-width: 1480px; margin: 0 auto; padding: 24px clamp(16px, 3vw, 42px) 50px; }
+  .welcome { display: flex; justify-content: space-between; align-items: end; gap: 24px; padding: 4px 2px 20px; }
+  .welcome h2 { margin: 5px 0 7px; font-size: clamp(1.65rem, 3vw, 2.25rem); line-height: 1.14; letter-spacing: -.04em; }
+  .welcome p { margin: 0; color: var(--muted); max-width: 720px; }
+  .eyebrow { color: var(--accent); text-transform: uppercase; letter-spacing: .12em; font-size: .72rem; font-weight: 800; }
+  .date-card { padding: 11px 14px; border: 1px solid var(--line); background: #fff; border-radius: 12px; color: var(--muted); font-size: .82rem; white-space: nowrap; }
+  .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-bottom: 15px; }
+  .summary-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-height: 118px; }
+  .summary-card .summary-label { color: var(--muted); font-size: .76rem; font-weight: 600; }
+  .summary-card strong { display: block; margin: 8px 0 3px; font-size: 1.55rem; letter-spacing: -.035em; }
+  .summary-card small { color: var(--muted); font-size: .75rem; }
+  .summary-icon { float: right; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 16px; }
+  .overview-heading { display:flex; align-items:end; justify-content:space-between; gap:14px; margin: 7px 2px 12px; }
+  .overview-heading h2 { margin:4px 0; font-size:1.15rem; }
+  .overview-heading p { margin:0; color:var(--muted); font-size:.8rem; }
+  .overview-link { text-decoration:none; border:1px solid var(--line); border-radius:9px; padding:9px 12px; color:var(--accent); background:#fff; font-size:.78rem; font-weight:700; white-space:nowrap; }
+  .display-name-form { display:flex; align-items:center; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .display-name-form[hidden] { display:none; }
+  .display-name-form label { color:var(--muted); font-size:.76rem; font-weight:700; }
+  .display-name-form input { border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:inherit; color:var(--ink); }
+  .display-name-form button { border:0; border-radius:8px; padding:8px 11px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
+  .display-name-form .secondary-button { background:#eef2ee; color:var(--ink); }
+  .asset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; margin-bottom: 17px; }
+  .asset-card { display: flex; justify-content: space-between; gap: 15px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .asset-card h3 { margin: 0 0 5px; font-size: 1rem; }
+  .asset-card p { margin: 0; color: var(--muted); font-size: .8rem; }
+  .asset-type { color: var(--accent); font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  .asset-state { align-self: start; padding: 6px 9px; border-radius: 999px; background: #f3f5f2; color: #68766e; font-size: .7rem; white-space: nowrap; }
+  .dashboard-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 390px); gap: 16px; align-items: start; }
+  .monitor-stack { display: grid; gap: 15px; min-width: 0; }
+  .monitor-overview { padding: 17px 18px 4px; }
+  .monitor-overview h2 { margin: 0 0 3px; font-size: 1.02rem; }
+  .monitor-overview p { margin: 0; color: var(--muted); font-size: .8rem; }
+  .monitor-layout { display: grid; grid-template-columns: minmax(245px, .72fr) minmax(0, 1.5fr); gap: 15px; align-items: start; padding: 12px; }
+  .panel { border-radius: 14px; box-shadow: 0 2px 8px #18312608; }
+  .reading { padding: 12px 15px; }
+  .reading .value { font-size: 1.45rem; }
+  .control { font-size: .83rem; }
+  .alarm-controls { gap: 7px; }
+  .alarm-controls button { font-size: .78rem; }
+  #alert-list, #device-meta { font-size: .76rem; }
+  .chart-head h2 { font-size: 1rem; }
+  .chart-head p { font-size: .78rem; }
+  .chart-wrap { height: 285px; }
+  .range-control { font-size: .75rem; }
+  .advisor-panel { display: flex; flex-direction: column; min-height: 690px; position: sticky; top: 14px; background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 7px 26px #1831260a; }
+  .advisor-head { padding: 18px 18px 15px; background: linear-gradient(135deg, #173a2c, #286448); color: #fff; }
+  .advisor-title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .advisor-title-row h2 { margin: 0; font-size: 1.05rem; }
+  .advisor-title-row .spark { width: 34px; height: 34px; border-radius: 11px; background: #ffffff20; display: grid; place-items: center; }
+  .advisor-head p { margin: 9px 0 0; color: #d9e9dc; font-size: .77rem; }
+  .advisor-context { padding: 10px 18px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .7rem; }
+  .advisor-context strong { color: var(--accent); }
+  .advisor-messages { flex: 1; min-height: 230px; max-height: 410px; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .chat-message { max-width: 95%; padding: 11px 12px; border-radius: 13px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .82rem; }
+  .chat-message.assistant { align-self: flex-start; background: #f2f6f1; border-bottom-left-radius: 4px; }
+  .chat-message.user { align-self: flex-end; background: var(--deep); color: #fff; border-bottom-right-radius: 4px; }
+  .chat-sources { color: var(--muted); font-size: .67rem; margin-top: 7px; line-height: 1.45; }
+  .chat-message.pending { color: var(--muted); font-style: italic; }
+  .advisor-suggestions { padding: 0 14px 12px; display: flex; flex-wrap: wrap; gap: 7px; }
+  .advisor-suggestions button { border: 1px solid #d9e7dc; border-radius: 999px; background: #fff; color: var(--deep); padding: 7px 9px; font: inherit; font-size: .69rem; cursor: pointer; text-align: left; }
+  .advisor-suggestions button:hover { background: var(--accent-soft); }
+  .advisor-form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+  .advisor-form input { min-width: 0; flex: 1; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; background: #fbfcfa; color: var(--ink); font: inherit; font-size: .82rem; }
+  .advisor-form button { border: 0; border-radius: 10px; padding: 0 15px; background: var(--accent); color: #fff; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
+  .advisor-form button:disabled { opacity: .55; cursor: wait; }
+  .advisor-note { margin: 0; padding: 0 14px 13px; color: var(--muted); font-size: .65rem; line-height: 1.45; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 1050px) { .dashboard-columns { grid-template-columns: 1fr; } .advisor-panel { position: static; min-height: 520px; } .advisor-messages { max-height: 340px; } }
+  @media (max-width: 760px) { .topbar { align-items: flex-start; } .top-actions { flex-wrap: wrap; justify-content: flex-end; } .states { width: 100%; justify-content: flex-end; } .welcome { align-items: flex-start; flex-direction: column; } .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .asset-grid, .monitor-layout { grid-template-columns: 1fr; } .advisor-panel { min-height: 490px; } }
+  @media (max-width: 480px) { .brand small { display: none; } .profile-chip span:last-child { display: none; } .summary-card { padding: 12px; min-height: 108px; } .summary-card strong { font-size: 1.3rem; } .app-shell { padding-top: 18px; } }
+  .login-screen[hidden], [hidden] { display: none !important; }
+  .login-screen { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: var(--bg); }
+  .login-card { width: min(100%, 420px); padding: 30px; display: grid; gap: 14px; background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 16px 50px #173a2c14; }
+  .login-card h1 { margin: 0; font-size: 1.55rem; }
+  .login-card p { margin: 0; color: var(--muted); font-size: .86rem; }
+  .login-card label, .farm-form label { display: grid; gap: 6px; color: var(--muted); font-size: .76rem; font-weight: 700; }
+  .login-card input, .farm-form input, .farm-form select { width: 100%; border: 1px solid var(--line); border-radius: 9px; background: #fbfcfa; color: var(--ink); padding: 10px 11px; font: inherit; }
+  .login-card button, .farm-form button { border: 0; border-radius: 10px; padding: 11px 15px; background: var(--accent); color: white; font: inherit; font-weight: 700; cursor: pointer; }
+  .login-error { color: #a33d2c !important; min-height: 1.2em; }
+  .logout-button { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; background: #fff; color: var(--muted); font: inherit; font-size: .72rem; cursor: pointer; }
+  .farm-management { padding: 18px; margin: 0 0 15px; }
+  .farm-management-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 15px; }
+  .farm-management-head h2 { margin: 0 0 3px; font-size: 1rem; }
+  .farm-management-head p { margin: 0; color: var(--muted); font-size: .78rem; }
+  .role-pill { border-radius: 999px; padding: 6px 10px; background: var(--accent-soft); color: var(--accent); font-size: .7rem; font-weight: 800; }
+  .farm-form { display: grid; grid-template-columns: repeat(5, minmax(130px, 1fr)); gap: 10px; align-items: end; }
+  .farm-form button { min-height: 40px; }
+  .form-message { grid-column: 1/-1; margin: 0; min-height: 1.2em; color: var(--muted); font-size: .76rem; }
+  .asset-delete { border: 1px solid #efd9d4; border-radius: 8px; background: #fff; color: #a34e39; padding: 6px 9px; font: inherit; font-size: .7rem; cursor: pointer; }
+  .empty-assets { grid-column: 1/-1; padding: 16px; background: #fff; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); font-size: .82rem; }
+  @media (max-width: 900px) { .farm-form { grid-template-columns: repeat(2, minmax(130px, 1fr)); } }
+  @media (max-width: 500px) { .farm-form { grid-template-columns: 1fr; } .farm-management { padding: 13px; } .overview-heading { align-items:flex-start; flex-direction:column; } }</style>
+</head>
+<body>
+<section class="login-screen" id="login-view" hidden>
+  <form class="login-card" id="login-form">
+    <div class="brand-mark login-mark" aria-hidden="true">🌱</div>
+    <span class="eyebrow">FarmSense · demo học tập</span>
+    <h1>Đăng nhập chủ trang trại</h1>
+    <p>Nhập tài khoản admin đã cấu hình trong server/.env.</p>
+    <label>Tên đăng nhập<input id="login-username" name="username" autocomplete="username" required></label>
+    <label>Mật khẩu<input id="login-password" name="password" type="password" autocomplete="current-password" required></label>
+    <button type="submit" id="login-submit">Đăng nhập</button>
+    <p class="login-error" id="login-error" role="alert"></p>
+  </form>
+</section>
+<div id="app-root" hidden>
+<header class="topbar">
+  <div class="brand"><div class="brand-mark" aria-hidden="true">🌱</div><div><p>FarmSense · Bản mô phỏng</p><h1>Cố vấn Nông nghiệp &amp; Thủy sản</h1><small>Giám sát môi trường · hỗ trợ quyết định theo ngữ cảnh</small></div></div>
+  <div class="top-actions"><span class="demo-tag">DỮ LIỆU DEMO</span><div class="profile-chip"><span class="profile-avatar" id="profile-avatar">--</span><span id="account-name">Chủ trang trại</span><button type="button" class="logout-button" id="edit-name-button">Sửa tên</button><button type="button" class="logout-button" id="logout-button">Đăng xuất</button></div><div class="states"><span class="state" id="link-state" data-state="down">Server: đang kết nối</span><span class="state" id="device-state" data-state="unknown">Thiết bị: chưa rõ</span></div></div>
+</header>
+<main class="app-shell">
+  <section class="welcome"><div><span class="eyebrow">Tổng quan vận hành</span><h2 id="welcome-name">Xin chào</h2><p>Quản lý thông tin tài khoản và xem tổng quan sản xuất đã lưu.</p><form id="display-name-form" class="display-name-form" hidden><label for="display-name-input">Tên hiển thị</label><input id="display-name-input" name="display_name" maxlength="120" required><button id="save-display-name" type="submit">Lưu tên</button><button id="cancel-display-name" type="button" class="secondary-button">Hủy</button><span class="form-message" id="display-name-message" aria-live="polite"></span></form></div><div class="date-card" id="today-label">Hôm nay · dữ liệu mô phỏng</div></section>
+  <section class="overview-heading"><div><span class="eyebrow">Tổng quan sản xuất</span><h2>Vườn cây &amp; ao nuôi</h2><p id="overview-caption">Các khu vực đã lưu sẽ hiển thị tại đây.</p></div><a class="overview-link" href="#farm-management">+ Thêm khu / ao</a></section>
+  <section class="summary-grid" aria-label="Tổng quan số lượng khu trồng và ao nuôi">
+    <article class="summary-card"><span class="summary-icon">⌂</span><span class="summary-label">KHU TRỒNG TRỌT</span><strong id="plot-count">0 khu</strong><small id="plot-area-total">0 ha · dữ liệu đã lưu</small></article>
+    <article class="summary-card"><span class="summary-icon">≈</span><span class="summary-label">AO NUÔI</span><strong id="pond-count">0 ao</strong><small id="pond-species">Chưa thêm ao nuôi</small></article>
+    <article class="summary-card"><span class="summary-icon">◉</span><span class="summary-label">THIẾT BỊ ĐANG XEM</span><strong id="device-name">—</strong><small>MQTT · ESP32</small></article>
+    <article class="summary-card"><span class="summary-icon">✦</span><span class="summary-label">CỐ VẤN AI</span><strong>Gemini</strong><small>Free Tier · demo học tập</small></article>
+  </section>
+  <section class="asset-grid" id="farm-unit-list" aria-label="Khu vực sản xuất"></section>
+  <section class="farm-management panel" id="farm-management" aria-label="Quản lý khu trồng và ao nuôi"><div class="farm-management-head"><div><h2>Hồ sơ doanh nghiệp</h2><p>Thêm khu trồng hoặc ao nuôi. Chỉ admin được phép thay đổi.</p></div><span class="role-pill" id="role-pill">admin</span></div><form id="farm-unit-form" class="farm-form"><label>Loại khu vực<select name="unit_type" id="unit-type"><option value="plot">Khu trồng trọt</option><option value="pond">Ao nuôi</option></select></label><label>Tên khu vực<input name="name" maxlength="120" required placeholder="Ví dụ: Vườn xoài A"></label><label>Diện tích (ha)<input name="area_ha" type="number" min="0.001" step="0.001" required></label><label id="crop-label">Loại cây / thủy sản<input name="crop_species" maxlength="120" required placeholder="Xoài, cá rô phi..."></label><label>Phương thức canh tác<input name="cultivation_method" maxlength="160" placeholder="Tưới nhỏ giọt, quảng canh..."></label><label>Lịch tưới / quản lý nước<input name="irrigation_schedule" maxlength="255" placeholder="Giờ tưới, chu kỳ thay nước..."></label><label>Ngày gieo trồng / thả giống<input name="planting_date" type="date"></label><label>Giai đoạn<input name="cycle_stage" maxlength="120" placeholder="Ra hoa, sinh trưởng, đang nuôi..."></label><label id="stocked-label" hidden>Số lượng thả<input name="stocked_count" type="number" min="0" step="1"></label><label id="depth-label" hidden>Độ sâu ao (m)<input name="pond_depth_m" type="number" min="0.01" step="0.01"></label><button type="submit" id="farm-save">Thêm khu vực</button><p class="form-message" id="farm-message" aria-live="polite"></p></form></section>
+  <div class="dashboard-columns">
+    <div class="monitor-stack">
+      <section class="panel">
+        <div class="monitor-overview"><h2>Thiết bị và điều kiện môi trường</h2><p>Chọn một cảm biến để xem lịch sử. Nguồn và thời điểm dữ liệu được giữ rõ ràng.</p></div>
+        <div class="monitor-layout">
+          <aside class="panel" aria-label="Giá trị hiện tại">
+            <div id="readings"></div><p class="empty" id="empty">Chưa có dữ liệu. Hãy bật ESP32 (hoặc chạy <code>npm run simulate</code>).</p>
+            <div class="control"><span>Trạng thái cảnh báo</span><span id="alarm-state">Đang tắt</span></div>
+            <div class="alarm-controls"><button class="alert-button" id="send-alert" disabled>Kiểm tra còi và đèn</button><button id="clear-alert" disabled>Xác nhận cảnh báo / tắt còi và đèn</button></div>
+            <div id="alert-list" class="empty" aria-live="polite">Không có cảnh báo đang hoạt động. Bản tin quốc gia lấy từ RSS NCHMF.</div>
+            <div id="device-meta" class="empty">Thiết bị chưa gửi trạng thái.</div>
+          </aside>
+          <section class="panel" aria-label="Biểu đồ">
+            <div class="chart-head"><div><h2 id="chart-title">Chọn một cảm biến</h2><p id="chart-subtitle">1 giờ qua, tự cập nhật theo thời gian thực</p></div>
+              <label class="range-control" for="range-select">Khoảng xem <select id="range-select"><option value="60">1 giờ qua</option><option value="1440">24 giờ qua</option><option value="10080">7 ngày qua</option><option value="date">Chọn ngày (7 ngày qua)</option></select><input id="day-select" type="date" aria-label="Chọn ngày trong 7 ngày qua" hidden></label>
+            </div>
+            <div class="chart-wrap"><canvas id="chart"></canvas></div>
+          </section>
+        </div>
+      </section>
+    </div>
+    <aside class="advisor-panel" aria-label="Cố vấn AI">
+      <div class="advisor-head"><div class="advisor-title-row"><h2>Trợ lý cố vấn</h2><span class="spark" aria-hidden="true">✦</span></div><p>Hỏi về lịch chăm sóc, số đo cảm biến hoặc điều kiện thời tiết trong hồ sơ mẫu.</p></div>
+      <div class="advisor-context"><strong>Ngữ cảnh:</strong> khu xoài A · ao cá rô phi C · hồ sơ mô phỏng</div>
+      <div class="advisor-messages" id="advisor-messages" aria-live="polite"><div class="chat-message assistant">Xin chào! Mình sẽ trả lời dựa trên hồ sơ doanh nghiệp bạn đã nhập và dữ liệu cảm biến hiện có.</div></div>
+      <div class="advisor-suggestions"><button type="button" data-question="Tóm tắt hồ sơ trang trại mô phỏng của tôi.">Tóm tắt trang trại</button><button type="button" data-question="Tôi nên đối chiếu những gì trước khi tưới khu xoài A?">Kiểm tra lịch tưới</button><button type="button" data-question="Nếu số đo oxy trong ao bất thường, tôi nên xác minh dữ liệu thế nào?">Kiểm tra ao nuôi</button></div>
+      <form class="advisor-form" id="advisor-form"><input id="advisor-input" name="question" maxlength="1000" autocomplete="off" placeholder="Nhập câu hỏi cho cố vấn..." aria-label="Câu hỏi cho cố vấn" required><button id="advisor-send" type="submit">Gửi</button></form>
+      <p class="advisor-note">AI dùng Gemini Free Tier và nội dung mô phỏng. Câu trả lời có thể sai; không dùng để quyết định thuốc, hóa chất hoặc thay thế chuyên gia.</p>
+    </aside>
+  </div>
+</main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+  const UNITS = { temperature: '°C', humidity: '%', wind_speed: 'm/s', cloud_cover: '%' };
+  const NAMES = { temperature: 'Nhiệt độ', humidity: 'Độ ẩm', cloud_cover: 'Độ che phủ mây WeatherAPI', wind_speed: 'Tốc độ gió WeatherAPI' };
+  const MAX_POINTS = 12000;
+
+  const $ = (id) => document.getElementById(id);
+  const readingsEl = $('readings');
+  const emptyEl = $('empty');
+  const alertBtn = $('send-alert');
+  const clearAlertBtn = $('clear-alert');
+
+  let deviceId = null;
+  let selected = null;
+  let rangeMinutes = 60;
+  let selectedDay = null;
+  let historyRequestId = 0;
+  let alarmLedOn = false;
+  const activeAlerts = new Map();
+  let chart;
+  let externalWindFreshness = 'unavailable';
+
+  const fmt = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+  const timeLabel = (ts) => new Date(ts).toLocaleString('vi-VN', rangeMinutes >= 1440
+    ? { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }
+    : { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const rangeText = () => selectedDay
+    ? `Ngày ${new Date(`${selectedDay}T00:00:00`).toLocaleDateString('vi-VN')}`
+    : rangeMinutes >= 10080 ? '7 ngày qua' : rangeMinutes >= 1440 ? '24 giờ qua' : '1 giờ qua';
+  function activeWindow() {
+    if (selectedDay) {
+      const [year, month, day] = selectedDay.split('-').map(Number);
+      const start = new Date(year, month - 1, day);
+      return { start, end: new Date(year, month - 1, day + 1) };
+    }
+    return { start: new Date(Date.now() - rangeMinutes * 60 * 1000), end: new Date() };
+  }
+  const rangeStart = () => activeWindow().start.getTime();
+  function updateChartWindow() {
+    const { start, end } = activeWindow();
+    chart.options.scales.x.min = rangeStart();
+    chart.options.scales.x.max = end.getTime() - (selectedDay ? 1 : 0);
+    chart.options.scales.x.title.text = `Thời gian (${rangeText()})`;
+    chart.update('none');
+  }
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  // ---------- Biểu đồ ----------
+  function initChart() {
+    chart = new Chart($('chart'), {
+      type: 'line',
+      data: { datasets: [{ data: [], parsing: false, borderWidth: 2, pointRadius: 2, tension: 0.3, fill: true }] },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { type: 'linear', min: Date.now() - 60 * 60 * 1000, max: Date.now(), ticks: { maxTicksLimit: 7, callback: (value) => timeLabel(Number(value)) }, title: { display: true, text: 'Thời gian (1 giờ qua)' } },
+          y: { grace: '10%' },
+        },
+      },
+    });
+    applyTheme();
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+  }
+
+  function applyTheme() {
+    const accent = css('--accent');
+    const ds = chart.data.datasets[0];
+    ds.borderColor = accent;
+    ds.backgroundColor = accent + '22';
+    for (const axis of Object.values(chart.options.scales)) {
+      axis.ticks.color = css('--muted');
+      axis.grid = { color: css('--line') };
+    }
+    chart.update('none');
+  }
+
+  function pushPoint(ts, value) {
+    const { start, end } = activeWindow();
+    if (ts >= start.getTime() && ts < end.getTime()) chart.data.datasets[0].data.push({ x: ts, y: value });
+    chart.data.datasets[0].data = chart.data.datasets[0].data.filter(point => point.x >= start.getTime() && point.x < end.getTime()).slice(-MAX_POINTS);
+    updateChartWindow();
+  }
+
+  async function loadHistory(sensor) {
+    try {
+      let rows;
+      const requestId = ++historyRequestId;
+      const requestedRange = rangeMinutes;
+      const requestedDay = selectedDay;
+      const { start, end } = activeWindow();
+      const from = start.toISOString();
+      const to = new Date(end.getTime() - (selectedDay ? 1 : 0)).toISOString();
+      if (sensor === 'wind_speed' || sensor === 'cloud_cover') {
+        const params = new URLSearchParams({ from, to, limit: String(MAX_POINTS) });
+        const res = await fetch(`/api/v1/weather/history?${params}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        rows = (await res.json()).filter(r => (sensor === 'wind_speed' ? r.wind_speed_mps : r.cloud_cover_percent) !== null)
+          .map((r) => ({ ts: new Date(r.received_at).getTime(), value: Number(sensor === 'wind_speed' ? r.wind_speed_mps : r.cloud_cover_percent) }))
+          .filter(r => Number.isFinite(r.value));
+      } else {
+        const params = new URLSearchParams({ sensor, from, to, limit: String(MAX_POINTS) });
+        const res = await fetch(`/api/history?${params}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        rows = await res.json();
+      }
+      if (sensor !== selected || requestId !== historyRequestId || requestedRange !== rangeMinutes || requestedDay !== selectedDay) return;
+      const recent = rows.slice(-MAX_POINTS);
+      chart.data.datasets[0].data = recent.map((r) => ({ x: r.ts, y: r.value }));
+      updateChartWindow();
+    } catch (err) {
+      console.error('Không tải được lịch sử:', err);
+      if (sensor === selected && sensor === 'wind_speed') $('chart-subtitle').textContent = 'Không tải được lịch sử tốc độ gió từ WeatherAPI';
+    }
+  }
+  function select(sensor) {
+    selected = sensor;
+    for (const btn of readingsEl.children) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.sensor === sensor));
+    }
+    const unit = UNITS[sensor] ? ` (${UNITS[sensor]})` : '';
+    $('chart-title').textContent = (NAMES[sensor] || sensor) + unit;
+    updateChartSubtitle();
+    chart.options.scales.y.min = sensor === 'cloud_cover' ? 0 : undefined;
+    chart.options.scales.y.max = sensor === 'cloud_cover' ? 100 : undefined;
+    chart.options.scales.y.title = { display: sensor === 'cloud_cover', text: sensor === 'cloud_cover' ? 'Độ che phủ mây (%)' : '' };
+    chart.update('none');
+    loadHistory(sensor);
+  }
+
+  // ---------- Giá trị hiện tại ----------
+  function updateChartSubtitle() {
+    if (selected === 'wind_speed' || selected === 'cloud_cover') {
+      const freshness = externalWindFreshness === 'current' ? 'đang mới' : externalWindFreshness === 'stale' ? 'đã cũ' : 'chưa có dữ liệu';
+      $('chart-subtitle').textContent = `WeatherAPI · ${rangeText()} · dữ liệu ${freshness}`;
+    } else {
+      $('chart-subtitle').textContent = `${rangeText()}, tự cập nhật theo thời gian thực`;
+    }
+  }
+
+  function renderReading(sensor, value) {
+    let btn = readingsEl.querySelector(`[data-sensor="${CSS.escape(sensor)}"]`);
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.className = 'reading';
+      btn.dataset.sensor = sensor;
+      btn.setAttribute('aria-pressed', 'false');
+      btn.innerHTML = '<span class="name"></span><span class="value"><span class="num"></span><span class="unit"></span></span>';
+      btn.querySelector('.name').textContent = NAMES[sensor] || sensor;
+      btn.querySelector('.unit').textContent = UNITS[sensor] || '';
+      btn.addEventListener('click', () => select(sensor));
+      readingsEl.appendChild(btn);
+      emptyEl.hidden = true;
+      if (!selected) select(sensor);
+    }
+    btn.querySelector('.num').textContent = value === null ? '—' : fmt(value);
+  }
+
+  function renderExternalWeather(reading, freshness) {
+    externalWindFreshness = freshness || 'unavailable';
+    const value = reading && reading.wind_speed_mps !== undefined && reading.wind_speed_mps !== null
+      ? Number(reading.wind_speed_mps) : null;
+    renderReading('wind_speed', Number.isFinite(value) ? value : null);
+    const cloudValue = reading && reading.cloud_cover_percent !== undefined && reading.cloud_cover_percent !== null
+      ? Number(reading.cloud_cover_percent) : null;
+    renderReading('cloud_cover', Number.isFinite(cloudValue) ? cloudValue : null);
+    const button = readingsEl.querySelector('[data-sensor="wind_speed"] .name');
+    if (button) {
+      button.textContent = externalWindFreshness === 'stale'
+        ? 'Tốc độ gió WeatherAPI · dữ liệu cũ'
+        : externalWindFreshness === 'current'
+          ? 'Tốc độ gió WeatherAPI'
+          : 'Tốc độ gió WeatherAPI · chưa có dữ liệu';
+    }
+    const cloudButton = readingsEl.querySelector('[data-sensor="cloud_cover"] .name');
+    if (cloudButton) cloudButton.textContent = externalWindFreshness === 'stale'
+      ? 'Độ che phủ mây WeatherAPI · dữ liệu cũ'
+      : externalWindFreshness === 'current'
+          ? `Độ che phủ mây · ${Number.isFinite(cloudValue) && cloudValue >= 50 ? 'râm mát' : 'ít mây'}`
+        : 'Độ che phủ mây WeatherAPI · chưa có dữ liệu';
+    updateChartSubtitle();
+  }
+  function renderAlarm() {
+    $('alarm-state').textContent = alarmLedOn ? 'Còi và đèn đang bật' : 'Đang tắt';
+    const list = $('alert-list');
+    list.replaceChildren();
+    if (!activeAlerts.size) { list.textContent = 'Không có cảnh báo đang hoạt động.'; return; }
+    for (const alert of activeAlerts.values()) {
+      const item = document.createElement('p');
+      const label = document.createElement('span');
+      label.textContent = `${alert.message || alert.rule_code} · ${alert.device_id}`;
+      item.appendChild(label);
+      if (alert.source_url) {
+        const link = document.createElement('a');
+        link.href = alert.source_url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = ' · Bản tin chính thức';
+        item.appendChild(link);
+      }
+      list.appendChild(item);
+    }
+  }
+
+  function onReading(sensor, value, ts, live) {
+    if (sensor === 'relay' || sensor === 'light') return; // old LDR history remains in SQL but is no longer shown
+    if (sensor === 'wind_speed') return; // wind history comes from WeatherAPI, not legacy sensor data
+    renderReading(sensor, value);
+    if (live && sensor === selected) pushPoint(ts, value);
+  }
+
+  function setState(el, state, text) {
+    el.dataset.state = state;
+    el.textContent = text;
+  }
+
+  function setDeviceState(status) {
+    const el = $('device-state');
+    if (status === 'online') setState(el, 'up', 'Thiết bị: online');
+    else if (status === 'offline') setState(el, 'down', 'Thiết bị: offline');
+    else if (status === 'stale') setState(el, 'unknown', 'Thiết bị: dữ liệu đã cũ');
+    else setState(el, 'unknown', 'Thiết bị: chưa rõ');
+    alertBtn.disabled = clearAlertBtn.disabled = status !== 'online' || !deviceId;
+  }
+
+  // ---------- Kết nối backend bằng REST polling ----------
+  const latestReadingTimes = new Map();
+  async function refreshLiveSnapshot() {
+    try {
+      const [latestResponse, devicesResponse, alertsResponse] = await Promise.all([
+        fetch('/api/v1/readings/latest'),
+        fetch('/api/v1/devices'),
+        fetch('/api/v1/alerts'),
+      ]);
+      if (!latestResponse.ok || !devicesResponse.ok || !alertsResponse.ok) {
+        throw new Error(`HTTP ${latestResponse.status}/${devicesResponse.status}/${alertsResponse.status}`);
+      }
+      const [latest, devices, alerts] = await Promise.all([
+        latestResponse.json(), devicesResponse.json(), alertsResponse.json(),
+      ]);
+      renderDeviceMeta(devices);
+      const currentDevice = devices.find(item => item.device_id === deviceId) || devices[0];
+      if (currentDevice) {
+        deviceId = currentDevice.device_id;
+        $('device-name').textContent = deviceId;
+        setDeviceState(currentDevice.status);
+      }
+      const fields = { temperature: 'temperature_c', humidity: 'humidity_percent' };
+      for (const row of latest) {
+        const ts = Date.parse(row.recorded_at);
+        if (!Number.isFinite(ts)) continue;
+        for (const [sensor, field] of Object.entries(fields)) {
+          if (row[field] === null || row[field] === undefined) continue;
+          const value = Number(row[field]);
+          if (!Number.isFinite(value)) continue;
+          renderReading(sensor, value);
+          const previous = latestReadingTimes.get(sensor) || 0;
+          if (ts > previous) {
+            latestReadingTimes.set(sensor, ts);
+            if (selected === sensor) pushPoint(ts, value);
+          }
+        }
+      }
+      activeAlerts.clear();
+      (alerts || []).filter(item => item.status === 'active')
+        .forEach(item => activeAlerts.set(`${item.device_id}:${item.rule_code}`, item));
+      alarmLedOn = activeAlerts.size > 0;
+      renderAlarm();
+      setState($('link-state'), 'up', 'Server: đã kết nối');
+    } catch (error) {
+      setState($('link-state'), 'down', 'Server: mất kết nối');
+      alertBtn.disabled = clearAlertBtn.disabled = true;
+      console.error('Không tải được dữ liệu trực tiếp:', error);
+    }
+  }
+
+  async function sendCommand(turnOn) {
+    alertBtn.disabled = clearAlertBtn.disabled = true;
+    try {
+      const response = await fetch('/api/v1/device/alert', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ alert: turnOn }),
+      });
+      let payload = {};
+      try { payload = await response.json(); } catch {}
+      if (!response.ok) throw new Error(payload.error?.message || 'Không gửi được lệnh.');
+      await refreshLiveSnapshot();
+    } catch (error) {
+      console.error('Không gửi được lệnh cảnh báo:', error);
+      window.alert(error.message);
+    }
+  }
+  async function refreshWeatherStatus() {
+    try {
+      const res = await fetch('/api/v1/weather/latest');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const result = await res.json();
+      renderExternalWeather(result.reading, result.status);
+    } catch (err) {
+      console.error('Không tải được trạng thái WeatherAPI:', err);
+    }
+  }
+  function sendCommand(command) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(JSON.stringify({ type: 'command', alert: command }));
+  }
+  function renderDeviceMeta(devices) {
+    const container = $('device-meta');
+    container.replaceChildren();
+    if (!devices.length) { container.textContent = 'Chưa có metadata thiết bị trong cơ sở dữ liệu.'; return; }
+    for (const device of devices) {
+      const row = document.createElement('div');
+      const seen = device.last_seen_at ? new Date(device.last_seen_at).toLocaleString('vi-VN') : 'chưa có';
+      row.textContent = `${device.device_id} · ${device.status} · lần cuối: ${seen}`;
+      container.appendChild(row);
+    }
+  }
+  async function refreshDevices() {
+    try {
+      const response = await fetch('/api/v1/devices');
+      if (response.ok) {
+        const devices = await response.json();
+        renderDeviceMeta(devices);
+        const current = devices.find(item => item.device_id === deviceId);
+        if (current) setDeviceState(current.status);
+      }
+    } catch {}
+  }
+  alertBtn.addEventListener('click', () => sendCommand(true));
+  clearAlertBtn.addEventListener('click', () => sendCommand(false));
+  $('range-select').addEventListener('change', (event) => {
+    const value = event.target.value;
+    const dateMode = value === 'date';
+    $('day-select').hidden = !dateMode;
+    selectedDay = dateMode ? $('day-select').value : null;
+    const selectedRange = Number(value);
+    if (!dateMode) rangeMinutes = [60, 1440, 10080].includes(selectedRange) ? selectedRange : 60;
+    updateChartSubtitle();
+    updateChartWindow();
+    if (selected) loadHistory(selected);
+  });
+  $('day-select').addEventListener('change', (event) => {
+    selectedDay = event.target.value;
+    updateChartSubtitle();
+    updateChartWindow();
+    if (selected) loadHistory(selected);
+  });
+  function setDayPickerBounds() {
+    const today = new Date();
+    const asInputDate = (date) => {
+      const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+      return local.toISOString().slice(0, 10);
+    };
+    const min = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6);
+    $('day-select').min = asInputDate(min);
+    $('day-select').max = asInputDate(today);
+    if (!$('day-select').value) $('day-select').value = asInputDate(today);
+  }
+
+
+  // ---------- Cố vấn Gemini ----------
+  const advisorForm = $('advisor-form');
+  const advisorInput = $('advisor-input');
+  const advisorSend = $('advisor-send');
+  const advisorMessages = $('advisor-messages');
+  const advisorHistory = [];
+
+  function addAdvisorMessage(role, text, sources = []) {
+    const message = document.createElement('div');
+    message.className = 'chat-message ' + (role === 'user' ? 'user' : 'assistant');
+    message.textContent = text;
+    if (sources.length) {
+      const sourceList = document.createElement('div');
+      sourceList.className = 'chat-sources';
+      sourceList.textContent = 'Ngữ cảnh: ' + sources.join(' · ');
+      message.appendChild(sourceList);
+    }
+    advisorMessages.appendChild(message);
+    advisorMessages.scrollTop = advisorMessages.scrollHeight;
+    return message;
+  }
+
+  async function askAdvisor(question) {
+    const cleanQuestion = question.trim();
+    if (!cleanQuestion || advisorSend.disabled) return;
+    const priorHistory = advisorHistory.slice(-6);
+    advisorHistory.push({ role: 'user', text: cleanQuestion });
+    addAdvisorMessage('user', cleanQuestion);
+    advisorInput.value = '';
+    advisorSend.disabled = true;
+    advisorSend.textContent = '...';
+    const pending = addAdvisorMessage('assistant', 'Đang xem ngữ cảnh mô phỏng và hỏi Gemini...');
+    pending.classList.add('pending');
+    try {
+      const response = await fetch('/api/v1/advisor/chat', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ question: cleanQuestion, history: priorHistory }),
+      });
+      const payload = await response.json();
+      pending.remove();
+      if (!response.ok) throw new Error(payload.error?.message || 'Chưa nhận được câu trả lời.');
+      advisorHistory.push({ role: 'model', text: payload.answer });
+      addAdvisorMessage('assistant', payload.answer, payload.context_sources || []);
+    } catch (error) {
+      pending.remove();
+      addAdvisorMessage('assistant', error.message || 'Kết nối cố vấn bị gián đoạn.');
+      advisorHistory.pop();
+    } finally {
+      advisorSend.disabled = false;
+      advisorSend.textContent = 'Gửi';
+      advisorInput.focus();
+    }
+  }
+
+  advisorForm.addEventListener('submit', event => {
+    event.preventDefault();
+    askAdvisor(advisorInput.value);
+  });
+  document.querySelectorAll('[data-question]').forEach(button => {
+    button.addEventListener('click', () => {
+      advisorInput.value = button.dataset.question || '';
+      advisorForm.requestSubmit();
+    });
+  });
+
+  const appRoot = $('app-root');
+  const loginView = $('login-view');
+  const loginForm = $('login-form');
+  const loginError = $('login-error');
+  const loginSubmit = $('login-submit');
+  const farmForm = $('farm-unit-form');
+  const farmMessage = $('farm-message');
+  let currentUser = null;
+
+  async function jsonRequest(url, options = {}) {
+    const response = await fetch(url, { credentials: 'same-origin', ...options });
+    let payload = {};
+    try { payload = await response.json(); } catch {}
+    if (!response.ok) throw new Error(payload.error?.message || payload.error || 'Yêu cầu thất bại.');
+    return payload;
+  }
+
+  function renderFarmUnits(units) {
+    const list = $('farm-unit-list');
+    list.replaceChildren();
+    const plots = units.filter(unit => unit.unit_type === 'plot');
+    const ponds = units.filter(unit => unit.unit_type === 'pond');
+    $('plot-count').textContent = String(plots.length).padStart(2, '0') + ' khu';
+    $('plot-area-total').textContent = plots.reduce((sum, item) => sum + Number(item.area_ha), 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' ha tổng diện tích';
+    $('pond-count').textContent = String(ponds.length).padStart(2, '0') + ' ao';
+    $('pond-species').textContent = ponds.length ? [...new Set(ponds.map(item => item.crop_species))].join(', ') : 'Chưa thêm ao nuôi';
+    if (!units.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-assets';
+      empty.textContent = 'Chưa có khu trồng hoặc ao nuôi. Dùng biểu mẫu phía trên để nhập hồ sơ đầu tiên.';
+      list.appendChild(empty);
+      return;
+    }
+    for (const unit of units) {
+      const card = document.createElement('article');
+      card.className = 'asset-card';
+      const details = document.createElement('div');
+      const type = document.createElement('span');
+      type.className = 'asset-type';
+      type.textContent = unit.unit_type === 'plot' ? 'Khu trồng trọt' : 'Ao nuôi';
+      const title = document.createElement('h3');
+      title.textContent = unit.name + ' · ' + Number(unit.area_ha).toLocaleString('vi-VN') + ' ha';
+      const info = document.createElement('p');
+      const parts = [unit.crop_species, unit.cycle_stage, unit.cultivation_method, unit.irrigation_schedule];
+      if (unit.unit_type === 'pond') parts.push(unit.pond_depth_m ? 'sâu ' + unit.pond_depth_m + ' m' : '', unit.stocked_count != null ? Number(unit.stocked_count).toLocaleString('vi-VN') + ' con thả' : '');
+      if (unit.planting_date) parts.push('ngày ' + new Date(unit.planting_date).toLocaleDateString('vi-VN'));
+      info.textContent = parts.filter(Boolean).join(' · ');
+      details.append(type, title, info);
+      const remove = document.createElement('button');
+      remove.className = 'asset-delete';
+      remove.type = 'button';
+      remove.textContent = 'Xóa';
+      remove.addEventListener('click', async () => {
+        if (!window.confirm('Xóa hồ sơ "' + unit.name + '"?')) return;
+        try { await jsonRequest('/api/v1/farm-units/' + unit.id, { method: 'DELETE' }); await loadFarmData(); }
+        catch (error) { farmMessage.textContent = error.message; }
+      });
+      card.append(details, remove);
+      list.appendChild(card);
+    }
+  }
+
+  async function loadFarmData() {
+    const profile = await jsonRequest('/api/v1/business/profile');
+    const units = Array.isArray(profile.units) ? profile.units : [];
+    renderAccountName();
+    document.querySelector('.brand small').textContent = profile.name + (profile.region ? ' · ' + profile.region : '');
+    $('overview-caption').textContent = units.length ? 'Đang hiển thị ' + units.length + ' khu vực đã lưu của ' + profile.name + '.' : 'Chưa có khu vực nào; hồ sơ mới sẽ hiện ở đây sau khi lưu.';
+    document.querySelector('.advisor-context').innerHTML = '';
+    const contextLabel = document.createElement('strong');
+    contextLabel.textContent = 'Ngữ cảnh: ';
+    document.querySelector('.advisor-context').append(contextLabel, document.createTextNode(profile.name + ' · ' + units.length + ' khu vực đã nhập'));
+    renderFarmUnits(units);
+    return { profile, units };
+  }
+
+  function setUnitTypeFields() {
+    const pond = $('unit-type').value === 'pond';
+    $('stocked-label').hidden = !pond;
+    $('depth-label').hidden = !pond;
+    $('crop-label').firstChild.textContent = pond ? 'Loài thủy sản ' : 'Loại cây / thủy sản ';
+  }
+  function renderAccountName() {
+    const displayName = String(currentUser?.display_name || 'Chủ trang trại').trim();
+    $('account-name').textContent = displayName + ' · ' + (currentUser?.role || 'admin');
+    $('welcome-name').textContent = 'Xin chào, ' + displayName;
+    const words = displayName.split(/\s+/).filter(Boolean);
+    const initials = words.length > 1 ? Array.from(words[0])[0] + Array.from(words[words.length - 1])[0] : Array.from(words[0] || 'CT').slice(0, 2).join('');
+    $('profile-avatar').textContent = initials.toLocaleUpperCase('vi-VN');
+  }
+
+  const displayNameForm = $('display-name-form');
+  $('edit-name-button').addEventListener('click', () => {
+    $('display-name-input').value = currentUser?.display_name || '';
+    $('display-name-message').textContent = '';
+    displayNameForm.hidden = false;
+    $('display-name-input').focus();
+  });
+  $('cancel-display-name').addEventListener('click', () => { displayNameForm.hidden = true; });
+  displayNameForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = $('save-display-name');
+    button.disabled = true;
+    $('display-name-message').textContent = '';
+    try {
+      const result = await jsonRequest('/api/v1/account/profile', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ display_name: $('display-name-input').value }) });
+      currentUser = result.user;
+      renderAccountName();
+      displayNameForm.hidden = true;
+    } catch (error) { $('display-name-message').textContent = error.message; }
+    finally { button.disabled = false; }
+  });
+  $('unit-type').addEventListener('change', setUnitTypeFields);
+  farmForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    farmMessage.textContent = '';
+    const form = new FormData(farmForm);
+    const data = Object.fromEntries(form.entries());
+    $('farm-save').disabled = true;
+    try {
+      await jsonRequest('/api/v1/farm-units', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+      farmForm.reset();
+      setUnitTypeFields();
+      farmMessage.textContent = 'Đã lưu hồ sơ vào MySQL.';
+      await loadFarmData();
+    } catch (error) { farmMessage.textContent = error.message; }
+    finally { $('farm-save').disabled = false; }
+  });
+
+  function startDashboard() {
+    loginView.hidden = true;
+    appRoot.hidden = false;
+    initChart();
+    refreshWeatherStatus();
+    setInterval(refreshWeatherStatus, 60_000);
+    setInterval(refreshDevices, 60_000);
+    setInterval(() => updateChartWindow(), 30_000);
+    refreshLiveSnapshot();
+    setInterval(refreshLiveSnapshot, 5000);
+    loadFarmData().catch(error => { farmMessage.textContent = error.message; });
+  }
+
+  loginForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    loginError.textContent = '';
+    loginSubmit.disabled = true;
+    try {
+      const result = await jsonRequest('/api/v1/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: $('login-username').value, password: $('login-password').value }) });
+      currentUser = result.user;
+      startDashboard();
+    } catch (error) { loginError.textContent = error.message; }
+    finally { loginSubmit.disabled = false; }
+  });
+  $('logout-button').addEventListener('click', async () => {
+    try { await jsonRequest('/api/v1/auth/logout', { method: 'POST' }); } catch {}
+    window.location.reload();
+  });
+
+  async function boot() {
+    setDayPickerBounds();
+    try {
+      const result = await jsonRequest('/api/v1/auth/session');
+      currentUser = result.user;
+      startDashboard();
+    } catch {
+      appRoot.hidden = true;
+      loginView.hidden = false;
+      $('login-username').focus();
+    }
+  }
+  setUnitTypeFields();
+  boot();
+</script>
+</body>
+</html>

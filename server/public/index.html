@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IoT Monitor</title>
+<title>Cố vấn Nông nghiệp &amp; Thủy sản</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -143,48 +143,180 @@
   @media (max-width: 780px) { .chart-head { align-items: flex-start; flex-direction: column; } .chart-wrap { height: 280px; } }
 
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-</style>
+
+  :root {
+    color-scheme: light;
+    --bg: #f4f7f2; --surface: #fff; --ink: #183126; --muted: #708078;
+    --line: #e1e9e2; --accent: #287a52; --accent-soft: #e8f3e9;
+    --ok: #30875a; --bad: #bd6549; --deep: #173a2c;
+  }
+  body { background: var(--bg); color: var(--ink); }
+  .topbar { max-width: none; padding: 14px clamp(18px, 4vw, 56px); min-height: 76px; align-items: center; border-bottom: 1px solid var(--line); background: #fff; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark { width: 42px; height: 42px; border-radius: 14px; background: var(--deep); color: #fff; display: grid; place-items: center; font-size: 21px; font-weight: 700; }
+  .brand h1 { font-size: 1.12rem; letter-spacing: -.025em; }
+  .brand p { margin: 0 0 1px; color: var(--muted); font-size: .7rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
+  .brand small { color: var(--muted); font-size: .78rem; }
+  .top-actions { display: flex; align-items: center; gap: 15px; }
+  .demo-tag { padding: 7px 10px; background: #fff4d9; color: #80611d; border-radius: 999px; font-size: .75rem; font-weight: 700; }
+  .profile-chip { display: flex; align-items: center; gap: 9px; font-size: .82rem; font-weight: 700; }
+  .profile-avatar { width: 34px; height: 34px; border-radius: 50%; background: #dfece2; color: var(--deep); display: grid; place-items: center; }
+  .states { font-size: .76rem; gap: 12px; }
+  .app-shell { max-width: 1480px; margin: 0 auto; padding: 24px clamp(16px, 3vw, 42px) 50px; }
+  .welcome { display: flex; justify-content: space-between; align-items: end; gap: 24px; padding: 4px 2px 20px; }
+  .welcome h2 { margin: 5px 0 7px; font-size: clamp(1.65rem, 3vw, 2.25rem); line-height: 1.14; letter-spacing: -.04em; }
+  .welcome p { margin: 0; color: var(--muted); max-width: 720px; }
+  .eyebrow { color: var(--accent); text-transform: uppercase; letter-spacing: .12em; font-size: .72rem; font-weight: 800; }
+  .date-card { padding: 11px 14px; border: 1px solid var(--line); background: #fff; border-radius: 12px; color: var(--muted); font-size: .82rem; white-space: nowrap; }
+  .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-bottom: 15px; }
+  .summary-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-height: 118px; }
+  .summary-card .summary-label { color: var(--muted); font-size: .76rem; font-weight: 600; }
+  .summary-card strong { display: block; margin: 8px 0 3px; font-size: 1.55rem; letter-spacing: -.035em; }
+  .summary-card small { color: var(--muted); font-size: .75rem; }
+  .summary-icon { float: right; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 16px; }
+  .overview-heading { display:flex; align-items:end; justify-content:space-between; gap:14px; margin: 7px 2px 12px; }
+  .overview-heading h2 { margin:4px 0; font-size:1.15rem; }
+  .overview-heading p { margin:0; color:var(--muted); font-size:.8rem; }
+  .overview-link { text-decoration:none; border:1px solid var(--line); border-radius:9px; padding:9px 12px; color:var(--accent); background:#fff; font-size:.78rem; font-weight:700; white-space:nowrap; }
+  .display-name-form { display:flex; align-items:center; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .display-name-form[hidden] { display:none; }
+  .display-name-form label { color:var(--muted); font-size:.76rem; font-weight:700; }
+  .display-name-form input { border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:inherit; color:var(--ink); }
+  .display-name-form button { border:0; border-radius:8px; padding:8px 11px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
+  .display-name-form .secondary-button { background:#eef2ee; color:var(--ink); }
+  .asset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; margin-bottom: 17px; }
+  .asset-card { display: flex; justify-content: space-between; gap: 15px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .asset-card h3 { margin: 0 0 5px; font-size: 1rem; }
+  .asset-card p { margin: 0; color: var(--muted); font-size: .8rem; }
+  .asset-type { color: var(--accent); font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  .asset-state { align-self: start; padding: 6px 9px; border-radius: 999px; background: #f3f5f2; color: #68766e; font-size: .7rem; white-space: nowrap; }
+  .dashboard-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 390px); gap: 16px; align-items: start; }
+  .monitor-stack { display: grid; gap: 15px; min-width: 0; }
+  .monitor-overview { padding: 17px 18px 4px; }
+  .monitor-overview h2 { margin: 0 0 3px; font-size: 1.02rem; }
+  .monitor-overview p { margin: 0; color: var(--muted); font-size: .8rem; }
+  .monitor-layout { display: grid; grid-template-columns: minmax(245px, .72fr) minmax(0, 1.5fr); gap: 15px; align-items: start; padding: 12px; }
+  .panel { border-radius: 14px; box-shadow: 0 2px 8px #18312608; }
+  .reading { padding: 12px 15px; }
+  .reading .value { font-size: 1.45rem; }
+  .control { font-size: .83rem; }
+  .alarm-controls { gap: 7px; }
+  .alarm-controls button { font-size: .78rem; }
+  #alert-list, #device-meta { font-size: .76rem; }
+  .chart-head h2 { font-size: 1rem; }
+  .chart-head p { font-size: .78rem; }
+  .chart-wrap { height: 285px; }
+  .range-control { font-size: .75rem; }
+  .advisor-panel { display: flex; flex-direction: column; min-height: 690px; position: sticky; top: 14px; background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 7px 26px #1831260a; }
+  .advisor-head { padding: 18px 18px 15px; background: linear-gradient(135deg, #173a2c, #286448); color: #fff; }
+  .advisor-title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .advisor-title-row h2 { margin: 0; font-size: 1.05rem; }
+  .advisor-title-row .spark { width: 34px; height: 34px; border-radius: 11px; background: #ffffff20; display: grid; place-items: center; }
+  .advisor-head p { margin: 9px 0 0; color: #d9e9dc; font-size: .77rem; }
+  .advisor-context { padding: 10px 18px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .7rem; }
+  .advisor-context strong { color: var(--accent); }
+  .advisor-messages { flex: 1; min-height: 230px; max-height: 410px; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .chat-message { max-width: 95%; padding: 11px 12px; border-radius: 13px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .82rem; }
+  .chat-message.assistant { align-self: flex-start; background: #f2f6f1; border-bottom-left-radius: 4px; }
+  .chat-message.user { align-self: flex-end; background: var(--deep); color: #fff; border-bottom-right-radius: 4px; }
+  .chat-sources { color: var(--muted); font-size: .67rem; margin-top: 7px; line-height: 1.45; }
+  .chat-message.pending { color: var(--muted); font-style: italic; }
+  .advisor-suggestions { padding: 0 14px 12px; display: flex; flex-wrap: wrap; gap: 7px; }
+  .advisor-suggestions button { border: 1px solid #d9e7dc; border-radius: 999px; background: #fff; color: var(--deep); padding: 7px 9px; font: inherit; font-size: .69rem; cursor: pointer; text-align: left; }
+  .advisor-suggestions button:hover { background: var(--accent-soft); }
+  .advisor-form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+  .advisor-form input { min-width: 0; flex: 1; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; background: #fbfcfa; color: var(--ink); font: inherit; font-size: .82rem; }
+  .advisor-form button { border: 0; border-radius: 10px; padding: 0 15px; background: var(--accent); color: #fff; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
+  .advisor-form button:disabled { opacity: .55; cursor: wait; }
+  .advisor-note { margin: 0; padding: 0 14px 13px; color: var(--muted); font-size: .65rem; line-height: 1.45; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 1050px) { .dashboard-columns { grid-template-columns: 1fr; } .advisor-panel { position: static; min-height: 520px; } .advisor-messages { max-height: 340px; } }
+  @media (max-width: 760px) { .topbar { align-items: flex-start; } .top-actions { flex-wrap: wrap; justify-content: flex-end; } .states { width: 100%; justify-content: flex-end; } .welcome { align-items: flex-start; flex-direction: column; } .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .asset-grid, .monitor-layout { grid-template-columns: 1fr; } .advisor-panel { min-height: 490px; } }
+  @media (max-width: 480px) { .brand small { display: none; } .profile-chip span:last-child { display: none; } .summary-card { padding: 12px; min-height: 108px; } .summary-card strong { font-size: 1.3rem; } .app-shell { padding-top: 18px; } }
+  .login-screen[hidden], [hidden] { display: none !important; }
+  .login-screen { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: var(--bg); }
+  .login-card { width: min(100%, 420px); padding: 30px; display: grid; gap: 14px; background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 16px 50px #173a2c14; }
+  .login-card h1 { margin: 0; font-size: 1.55rem; }
+  .login-card p { margin: 0; color: var(--muted); font-size: .86rem; }
+  .login-card label, .farm-form label { display: grid; gap: 6px; color: var(--muted); font-size: .76rem; font-weight: 700; }
+  .login-card input, .farm-form input, .farm-form select { width: 100%; border: 1px solid var(--line); border-radius: 9px; background: #fbfcfa; color: var(--ink); padding: 10px 11px; font: inherit; }
+  .login-card button, .farm-form button { border: 0; border-radius: 10px; padding: 11px 15px; background: var(--accent); color: white; font: inherit; font-weight: 700; cursor: pointer; }
+  .login-error { color: #a33d2c !important; min-height: 1.2em; }
+  .logout-button { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; background: #fff; color: var(--muted); font: inherit; font-size: .72rem; cursor: pointer; }
+  .farm-management { padding: 18px; margin: 0 0 15px; }
+  .farm-management-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 15px; }
+  .farm-management-head h2 { margin: 0 0 3px; font-size: 1rem; }
+  .farm-management-head p { margin: 0; color: var(--muted); font-size: .78rem; }
+  .role-pill { border-radius: 999px; padding: 6px 10px; background: var(--accent-soft); color: var(--accent); font-size: .7rem; font-weight: 800; }
+  .farm-form { display: grid; grid-template-columns: repeat(5, minmax(130px, 1fr)); gap: 10px; align-items: end; }
+  .farm-form button { min-height: 40px; }
+  .form-message { grid-column: 1/-1; margin: 0; min-height: 1.2em; color: var(--muted); font-size: .76rem; }
+  .asset-delete { border: 1px solid #efd9d4; border-radius: 8px; background: #fff; color: #a34e39; padding: 6px 9px; font: inherit; font-size: .7rem; cursor: pointer; }
+  .empty-assets { grid-column: 1/-1; padding: 16px; background: #fff; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); font-size: .82rem; }
+  @media (max-width: 900px) { .farm-form { grid-template-columns: repeat(2, minmax(130px, 1fr)); } }
+  @media (max-width: 500px) { .farm-form { grid-template-columns: 1fr; } .farm-management { padding: 13px; } .overview-heading { align-items:flex-start; flex-direction:column; } }</style>
 </head>
 <body>
-<header>
-  <div>
-    <h1>IoT Monitor</h1>
-    <div class="device">Thiết bị: <span id="device-name">—</span></div>
-  </div>
-  <div class="states">
-    <span class="state" id="link-state" data-state="down">Server: đang kết nối</span>
-    <span class="state" id="device-state" data-state="unknown">Thiết bị: chưa rõ</span>
-  </div>
+<section class="login-screen" id="login-view" hidden>
+  <form class="login-card" id="login-form">
+    <div class="brand-mark login-mark" aria-hidden="true">🌱</div>
+    <span class="eyebrow">FarmSense · demo học tập</span>
+    <h1>Đăng nhập chủ trang trại</h1>
+    <p>Nhập tài khoản admin đã cấu hình trong server/.env.</p>
+    <label>Tên đăng nhập<input id="login-username" name="username" autocomplete="username" required></label>
+    <label>Mật khẩu<input id="login-password" name="password" type="password" autocomplete="current-password" required></label>
+    <button type="submit" id="login-submit">Đăng nhập</button>
+    <p class="login-error" id="login-error" role="alert"></p>
+  </form>
+</section>
+<div id="app-root" hidden>
+<header class="topbar">
+  <div class="brand"><div class="brand-mark" aria-hidden="true">🌱</div><div><p>FarmSense · Bản mô phỏng</p><h1>Cố vấn Nông nghiệp &amp; Thủy sản</h1><small>Giám sát môi trường · hỗ trợ quyết định theo ngữ cảnh</small></div></div>
+  <div class="top-actions"><span class="demo-tag">DỮ LIỆU DEMO</span><div class="profile-chip"><span class="profile-avatar" id="profile-avatar">--</span><span id="account-name">Chủ trang trại</span><button type="button" class="logout-button" id="edit-name-button">Sửa tên</button><button type="button" class="logout-button" id="logout-button">Đăng xuất</button></div><div class="states"><span class="state" id="link-state" data-state="down">Server: đang kết nối</span><span class="state" id="device-state" data-state="unknown">Thiết bị: chưa rõ</span></div></div>
 </header>
-
-<main class="layout">
-  <aside class="panel" aria-label="Giá trị hiện tại">
-    <div id="readings"></div>
-    <p class="empty" id="empty">Chưa có dữ liệu. Hãy bật ESP32 (hoặc chạy <code>npm run simulate</code>).</p>
-    <div class="control">
-      <span>Trạng thái cảnh báo</span>
-      <span id="alarm-state">Đang tắt</span>
-    </div>
-    <div class="alarm-controls">
-      <button class="alert-button" id="send-alert" disabled>Kiểm tra còi và đèn</button>
-      <button id="clear-alert" disabled>Xác nhận cảnh báo / tắt còi và đèn</button>
-    </div>
-    <div id="alert-list" class="empty" aria-live="polite">Không có cảnh báo đang hoạt động. Bản tin quốc gia lấy từ RSS NCHMF.</div>
-    <div id="device-meta" class="empty">Thiết bị chưa gửi trạng thái.</div>
-  </aside>
-
-  <section class="panel" aria-label="Biểu đồ">
-    <div class="chart-head">
-      <div><h2 id="chart-title">Chọn một cảm biến</h2>
-      <p id="chart-subtitle">1 giờ qua, tự cập nhật theo thời gian thực</p></div>
-      <label class="range-control" for="range-select">Khoảng xem
-        <select id="range-select"><option value="60">1 giờ qua</option><option value="1440">24 giờ qua</option><option value="10080">7 ngày qua</option><option value="date">Chọn ngày (7 ngày qua)</option></select>
-        <input id="day-select" type="date" aria-label="Chọn ngày trong 7 ngày qua" hidden>
-      </label>
-    </div>
-    <div class="chart-wrap"><canvas id="chart"></canvas></div>
+<main class="app-shell">
+  <section class="welcome"><div><span class="eyebrow">Tổng quan vận hành</span><h2 id="welcome-name">Xin chào</h2><p>Quản lý thông tin tài khoản và xem tổng quan sản xuất đã lưu.</p><form id="display-name-form" class="display-name-form" hidden><label for="display-name-input">Tên hiển thị</label><input id="display-name-input" name="display_name" maxlength="120" required><button id="save-display-name" type="submit">Lưu tên</button><button id="cancel-display-name" type="button" class="secondary-button">Hủy</button><span class="form-message" id="display-name-message" aria-live="polite"></span></form></div><div class="date-card" id="today-label">Hôm nay · dữ liệu mô phỏng</div></section>
+  <section class="overview-heading"><div><span class="eyebrow">Tổng quan sản xuất</span><h2>Vườn cây &amp; ao nuôi</h2><p id="overview-caption">Các khu vực đã lưu sẽ hiển thị tại đây.</p></div><a class="overview-link" href="#farm-management">+ Thêm khu / ao</a></section>
+  <section class="summary-grid" aria-label="Tổng quan số lượng khu trồng và ao nuôi">
+    <article class="summary-card"><span class="summary-icon">⌂</span><span class="summary-label">KHU TRỒNG TRỌT</span><strong id="plot-count">0 khu</strong><small id="plot-area-total">0 ha · dữ liệu đã lưu</small></article>
+    <article class="summary-card"><span class="summary-icon">≈</span><span class="summary-label">AO NUÔI</span><strong id="pond-count">0 ao</strong><small id="pond-species">Chưa thêm ao nuôi</small></article>
+    <article class="summary-card"><span class="summary-icon">◉</span><span class="summary-label">THIẾT BỊ ĐANG XEM</span><strong id="device-name">—</strong><small>MQTT · ESP32</small></article>
+    <article class="summary-card"><span class="summary-icon">✦</span><span class="summary-label">CỐ VẤN AI</span><strong>Gemini</strong><small>Free Tier · demo học tập</small></article>
   </section>
+  <section class="asset-grid" id="farm-unit-list" aria-label="Khu vực sản xuất"></section>
+  <section class="farm-management panel" id="farm-management" aria-label="Quản lý khu trồng và ao nuôi"><div class="farm-management-head"><div><h2>Hồ sơ doanh nghiệp</h2><p>Thêm khu trồng hoặc ao nuôi. Chỉ admin được phép thay đổi.</p></div><span class="role-pill" id="role-pill">admin</span></div><form id="farm-unit-form" class="farm-form"><label>Loại khu vực<select name="unit_type" id="unit-type"><option value="plot">Khu trồng trọt</option><option value="pond">Ao nuôi</option></select></label><label>Tên khu vực<input name="name" maxlength="120" required placeholder="Ví dụ: Vườn xoài A"></label><label>Diện tích (ha)<input name="area_ha" type="number" min="0.001" step="0.001" required></label><label id="crop-label">Loại cây / thủy sản<input name="crop_species" maxlength="120" required placeholder="Xoài, cá rô phi..."></label><label>Phương thức canh tác<input name="cultivation_method" maxlength="160" placeholder="Tưới nhỏ giọt, quảng canh..."></label><label>Lịch tưới / quản lý nước<input name="irrigation_schedule" maxlength="255" placeholder="Giờ tưới, chu kỳ thay nước..."></label><label>Ngày gieo trồng / thả giống<input name="planting_date" type="date"></label><label>Giai đoạn<input name="cycle_stage" maxlength="120" placeholder="Ra hoa, sinh trưởng, đang nuôi..."></label><label id="stocked-label" hidden>Số lượng thả<input name="stocked_count" type="number" min="0" step="1"></label><label id="depth-label" hidden>Độ sâu ao (m)<input name="pond_depth_m" type="number" min="0.01" step="0.01"></label><button type="submit" id="farm-save">Thêm khu vực</button><p class="form-message" id="farm-message" aria-live="polite"></p></form></section>
+  <div class="dashboard-columns">
+    <div class="monitor-stack">
+      <section class="panel">
+        <div class="monitor-overview"><h2>Thiết bị và điều kiện môi trường</h2><p>Chọn một cảm biến để xem lịch sử. Nguồn và thời điểm dữ liệu được giữ rõ ràng.</p></div>
+        <div class="monitor-layout">
+          <aside class="panel" aria-label="Giá trị hiện tại">
+            <div id="readings"></div><p class="empty" id="empty">Chưa có dữ liệu. Hãy bật ESP32 (hoặc chạy <code>npm run simulate</code>).</p>
+            <div class="control"><span>Trạng thái cảnh báo</span><span id="alarm-state">Đang tắt</span></div>
+            <div class="alarm-controls"><button class="alert-button" id="send-alert" disabled>Kiểm tra còi và đèn</button><button id="clear-alert" disabled>Xác nhận cảnh báo / tắt còi và đèn</button></div>
+            <div id="alert-list" class="empty" aria-live="polite">Không có cảnh báo đang hoạt động. Bản tin quốc gia lấy từ RSS NCHMF.</div>
+            <div id="device-meta" class="empty">Thiết bị chưa gửi trạng thái.</div>
+          </aside>
+          <section class="panel" aria-label="Biểu đồ">
+            <div class="chart-head"><div><h2 id="chart-title">Chọn một cảm biến</h2><p id="chart-subtitle">1 giờ qua, tự cập nhật theo thời gian thực</p></div>
+              <label class="range-control" for="range-select">Khoảng xem <select id="range-select"><option value="60">1 giờ qua</option><option value="1440">24 giờ qua</option><option value="10080">7 ngày qua</option><option value="date">Chọn ngày (7 ngày qua)</option></select><input id="day-select" type="date" aria-label="Chọn ngày trong 7 ngày qua" hidden></label>
+            </div>
+            <div class="chart-wrap"><canvas id="chart"></canvas></div>
+          </section>
+        </div>
+      </section>
+    </div>
+    <aside class="advisor-panel" aria-label="Cố vấn AI">
+      <div class="advisor-head"><div class="advisor-title-row"><h2>Trợ lý cố vấn</h2><span class="spark" aria-hidden="true">✦</span></div><p>Hỏi về lịch chăm sóc, số đo cảm biến hoặc điều kiện thời tiết trong hồ sơ mẫu.</p></div>
+      <div class="advisor-context"><strong>Ngữ cảnh:</strong> khu xoài A · ao cá rô phi C · hồ sơ mô phỏng</div>
+      <div class="advisor-messages" id="advisor-messages" aria-live="polite"><div class="chat-message assistant">Xin chào! Mình sẽ trả lời dựa trên hồ sơ doanh nghiệp bạn đã nhập và dữ liệu cảm biến hiện có.</div></div>
+      <div class="advisor-suggestions"><button type="button" data-question="Tóm tắt hồ sơ trang trại mô phỏng của tôi.">Tóm tắt trang trại</button><button type="button" data-question="Tôi nên đối chiếu những gì trước khi tưới khu xoài A?">Kiểm tra lịch tưới</button><button type="button" data-question="Nếu số đo oxy trong ao bất thường, tôi nên xác minh dữ liệu thế nào?">Kiểm tra ao nuôi</button></div>
+      <form class="advisor-form" id="advisor-form"><input id="advisor-input" name="question" maxlength="1000" autocomplete="off" placeholder="Nhập câu hỏi cho cố vấn..." aria-label="Câu hỏi cho cố vấn" required><button id="advisor-send" type="submit">Gửi</button></form>
+      <p class="advisor-note">AI dùng Gemini Free Tier và nội dung mô phỏng. Câu trả lời có thể sai; không dùng để quyết định thuốc, hóa chất hoặc thay thế chuyên gia.</p>
+    </aside>
+  </div>
 </main>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
@@ -413,96 +545,74 @@
     alertBtn.disabled = clearAlertBtn.disabled = status !== 'online' || !deviceId;
   }
 
-  // ---------- WebSocket ----------
-  let ws;
-  function connect() {
-    const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
-    ws = new WebSocket(`${scheme}://${location.host}/ws`);
-
-    ws.onopen = () => setState($('link-state'), 'up', 'Server: đã kết nối');
-    ws.onclose = () => {
-      setState($('link-state'), 'down', 'Server: mất kết nối, đang thử lại');
-      alertBtn.disabled = clearAlertBtn.disabled = true;
-      setTimeout(connect, 2000);
-    };
-
-    ws.onmessage = (event) => {
-      const websocketReceivedAtMs = Date.now();
-      const websocketReceivedAtMonotonicMs = performance.now();
-      const msg = JSON.parse(event.data);
-
-      if (msg.type === 'snapshot') {
-        deviceId = msg.device;
-        $('device-name').textContent = deviceId;
-        setDeviceState(msg.status);
-        alertBtn.disabled = clearAlertBtn.disabled = msg.status !== 'online';
-        renderExternalWeather(msg.external_weather, msg.external_weather?.freshness);
-        activeAlerts.clear();
-        (msg.alerts || []).filter(a => a.status === 'active').forEach(a => activeAlerts.set(`${a.device_id}:${a.rule_code}`, a));
-        alarmLedOn = activeAlerts.size > 0;
-        renderAlarm();
-        renderDeviceMeta(msg.devices || []);
-        msg.latest.forEach((r) => onReading(r.sensor, r.value, r.ts, false));
-        refreshWeatherStatus();
-      } else if (msg.type === 'reading' && msg.device === deviceId) {
-        const dashboardUpdateStartedAtMs = performance.now();
-        onReading(msg.sensor, msg.value, msg.ts, true);
-        const dashboardUpdateDurationMs = performance.now() - dashboardUpdateStartedAtMs;
-        const sampledAtMs = Date.parse(msg.sampled_at_utc || '');
-        const backendReceivedAtMs = Number(msg.ts);
-        const backendBroadcastAtMs = Date.parse(msg.broadcasted_at_utc || '');
-        const hasSampleTime = Number.isFinite(sampledAtMs);
-        const hasBackendTime = Number.isFinite(backendReceivedAtMs);
-        const hasBackendBroadcastTime = Number.isFinite(backendBroadcastAtMs);
-        console.info('[DATA_LATENCY]', JSON.stringify({
-          device_id: msg.device,
-          message_id: msg.message_id || null,
-          sensor: msg.sensor,
-          value: msg.value,
-          sampled_at_utc: msg.sampled_at_utc || null,
-          backend_received_at_utc: msg.received_at || null,
-          backend_broadcast_at_utc: msg.broadcasted_at_utc || null,
-          websocket_received_at_utc: new Date(websocketReceivedAtMs).toISOString(),
-          sensor_to_backend_ms: hasSampleTime && hasBackendTime ? backendReceivedAtMs - sampledAtMs : null,
-          backend_processing_to_broadcast_ms: hasBackendTime && hasBackendBroadcastTime ? backendBroadcastAtMs - backendReceivedAtMs : null,
-          broadcast_to_browser_ms: hasBackendBroadcastTime ? websocketReceivedAtMs - backendBroadcastAtMs : null,
-          backend_received_to_browser_ms: hasBackendTime ? websocketReceivedAtMs - backendReceivedAtMs : null,
-          database_save_ms: Number.isFinite(Number(msg.database_save_ms)) ? Number(msg.database_save_ms) : null,
-          rule_evaluation_ms: Number.isFinite(Number(msg.rule_evaluation_ms)) ? Number(msg.rule_evaluation_ms) : null,
-          sensor_to_browser_ms: hasSampleTime ? websocketReceivedAtMs - sampledAtMs : null,
-          websocket_to_dashboard_update_ms: performance.now() - websocketReceivedAtMonotonicMs,
-          dashboard_update_duration_ms: dashboardUpdateDurationMs,
-        }));
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          console.info('[DATA_FRAME]', JSON.stringify({
-            device_id: msg.device,
-            message_id: msg.message_id || null,
-            websocket_to_two_frame_callbacks_ms: performance.now() - websocketReceivedAtMonotonicMs,
-          }));
-        }));
-      } else if (msg.type === 'weather.external.updated') {
-        renderExternalWeather(msg, msg.freshness || 'current');
-        if (selected === 'wind_speed' && Number.isFinite(Number(msg.wind_speed_mps))) pushPoint(Date.parse(msg.received_at), Number(msg.wind_speed_mps));
-        if (selected === 'cloud_cover' && Number.isFinite(Number(msg.cloud_cover_percent))) pushPoint(Date.parse(msg.received_at), Number(msg.cloud_cover_percent));
-      } else if (msg.type === 'status' && msg.device === deviceId) {
-        setDeviceState(msg.status);
-      } else if (msg.type === 'device.status_changed' && msg.device_id === deviceId) {
-        if (typeof msg.led === 'boolean') alarmLedOn = msg.led;
-        renderAlarm();
-        setDeviceState(msg.status);
-        refreshDevices();
-      } else if (msg.type === 'alert.triggered' && msg.device_id === deviceId) {
-        activeAlerts.set(`${msg.device_id}:${msg.rule_code}`, msg);
-        alarmLedOn = true;
-        renderAlarm();
-      } else if (msg.type === 'alert.cleared' && msg.device_id === deviceId) {
-        activeAlerts.delete(`${msg.device_id}:${msg.rule_code}`);
-        alarmLedOn = activeAlerts.size > 0;
-        renderAlarm();
+  // ---------- Kết nối backend bằng REST polling ----------
+  const latestReadingTimes = new Map();
+  async function refreshLiveSnapshot() {
+    try {
+      const [latestResponse, devicesResponse, alertsResponse] = await Promise.all([
+        fetch('/api/v1/readings/latest'),
+        fetch('/api/v1/devices'),
+        fetch('/api/v1/alerts'),
+      ]);
+      if (!latestResponse.ok || !devicesResponse.ok || !alertsResponse.ok) {
+        throw new Error(`HTTP ${latestResponse.status}/${devicesResponse.status}/${alertsResponse.status}`);
       }
-    };
+      const [latest, devices, alerts] = await Promise.all([
+        latestResponse.json(), devicesResponse.json(), alertsResponse.json(),
+      ]);
+      renderDeviceMeta(devices);
+      const currentDevice = devices.find(item => item.device_id === deviceId) || devices[0];
+      if (currentDevice) {
+        deviceId = currentDevice.device_id;
+        $('device-name').textContent = deviceId;
+        setDeviceState(currentDevice.status);
+      }
+      const fields = { temperature: 'temperature_c', humidity: 'humidity_percent' };
+      for (const row of latest) {
+        const ts = Date.parse(row.recorded_at);
+        if (!Number.isFinite(ts)) continue;
+        for (const [sensor, field] of Object.entries(fields)) {
+          if (row[field] === null || row[field] === undefined) continue;
+          const value = Number(row[field]);
+          if (!Number.isFinite(value)) continue;
+          renderReading(sensor, value);
+          const previous = latestReadingTimes.get(sensor) || 0;
+          if (ts > previous) {
+            latestReadingTimes.set(sensor, ts);
+            if (selected === sensor) pushPoint(ts, value);
+          }
+        }
+      }
+      activeAlerts.clear();
+      (alerts || []).filter(item => item.status === 'active')
+        .forEach(item => activeAlerts.set(`${item.device_id}:${item.rule_code}`, item));
+      alarmLedOn = activeAlerts.size > 0;
+      renderAlarm();
+      setState($('link-state'), 'up', 'Server: đã kết nối');
+    } catch (error) {
+      setState($('link-state'), 'down', 'Server: mất kết nối');
+      alertBtn.disabled = clearAlertBtn.disabled = true;
+      console.error('Không tải được dữ liệu trực tiếp:', error);
+    }
   }
 
+  async function sendCommand(turnOn) {
+    alertBtn.disabled = clearAlertBtn.disabled = true;
+    try {
+      const response = await fetch('/api/v1/device/alert', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ alert: turnOn }),
+      });
+      let payload = {};
+      try { payload = await response.json(); } catch {}
+      if (!response.ok) throw new Error(payload.error?.message || 'Không gửi được lệnh.');
+      await refreshLiveSnapshot();
+    } catch (error) {
+      console.error('Không gửi được lệnh cảnh báo:', error);
+      window.alert(error.message);
+    }
+  }
   async function refreshWeatherStatus() {
     try {
       const res = await fetch('/api/v1/weather/latest');
@@ -570,15 +680,245 @@
     if (!$('day-select').value) $('day-select').value = asInputDate(today);
   }
 
-  setDayPickerBounds();
-  initChart();
-  refreshWeatherStatus();
-  setInterval(refreshWeatherStatus, 60_000);
-  setInterval(refreshDevices, 60_000);
-  setInterval(() => {
-    updateChartWindow();
-  }, 30_000);
-  connect();
+
+  // ---------- Cố vấn Gemini ----------
+  const advisorForm = $('advisor-form');
+  const advisorInput = $('advisor-input');
+  const advisorSend = $('advisor-send');
+  const advisorMessages = $('advisor-messages');
+  const advisorHistory = [];
+
+  function addAdvisorMessage(role, text, sources = []) {
+    const message = document.createElement('div');
+    message.className = 'chat-message ' + (role === 'user' ? 'user' : 'assistant');
+    message.textContent = text;
+    if (sources.length) {
+      const sourceList = document.createElement('div');
+      sourceList.className = 'chat-sources';
+      sourceList.textContent = 'Ngữ cảnh: ' + sources.join(' · ');
+      message.appendChild(sourceList);
+    }
+    advisorMessages.appendChild(message);
+    advisorMessages.scrollTop = advisorMessages.scrollHeight;
+    return message;
+  }
+
+  async function askAdvisor(question) {
+    const cleanQuestion = question.trim();
+    if (!cleanQuestion || advisorSend.disabled) return;
+    const priorHistory = advisorHistory.slice(-6);
+    advisorHistory.push({ role: 'user', text: cleanQuestion });
+    addAdvisorMessage('user', cleanQuestion);
+    advisorInput.value = '';
+    advisorSend.disabled = true;
+    advisorSend.textContent = '...';
+    const pending = addAdvisorMessage('assistant', 'Đang xem ngữ cảnh mô phỏng và hỏi Gemini...');
+    pending.classList.add('pending');
+    try {
+      const response = await fetch('/api/v1/advisor/chat', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ question: cleanQuestion, history: priorHistory }),
+      });
+      const payload = await response.json();
+      pending.remove();
+      if (!response.ok) throw new Error(payload.error?.message || 'Chưa nhận được câu trả lời.');
+      advisorHistory.push({ role: 'model', text: payload.answer });
+      addAdvisorMessage('assistant', payload.answer, payload.context_sources || []);
+    } catch (error) {
+      pending.remove();
+      addAdvisorMessage('assistant', error.message || 'Kết nối cố vấn bị gián đoạn.');
+      advisorHistory.pop();
+    } finally {
+      advisorSend.disabled = false;
+      advisorSend.textContent = 'Gửi';
+      advisorInput.focus();
+    }
+  }
+
+  advisorForm.addEventListener('submit', event => {
+    event.preventDefault();
+    askAdvisor(advisorInput.value);
+  });
+  document.querySelectorAll('[data-question]').forEach(button => {
+    button.addEventListener('click', () => {
+      advisorInput.value = button.dataset.question || '';
+      advisorForm.requestSubmit();
+    });
+  });
+
+  const appRoot = $('app-root');
+  const loginView = $('login-view');
+  const loginForm = $('login-form');
+  const loginError = $('login-error');
+  const loginSubmit = $('login-submit');
+  const farmForm = $('farm-unit-form');
+  const farmMessage = $('farm-message');
+  let currentUser = null;
+
+  async function jsonRequest(url, options = {}) {
+    const response = await fetch(url, { credentials: 'same-origin', ...options });
+    let payload = {};
+    try { payload = await response.json(); } catch {}
+    if (!response.ok) throw new Error(payload.error?.message || payload.error || 'Yêu cầu thất bại.');
+    return payload;
+  }
+
+  function renderFarmUnits(units) {
+    const list = $('farm-unit-list');
+    list.replaceChildren();
+    const plots = units.filter(unit => unit.unit_type === 'plot');
+    const ponds = units.filter(unit => unit.unit_type === 'pond');
+    $('plot-count').textContent = String(plots.length).padStart(2, '0') + ' khu';
+    $('plot-area-total').textContent = plots.reduce((sum, item) => sum + Number(item.area_ha), 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' ha tổng diện tích';
+    $('pond-count').textContent = String(ponds.length).padStart(2, '0') + ' ao';
+    $('pond-species').textContent = ponds.length ? [...new Set(ponds.map(item => item.crop_species))].join(', ') : 'Chưa thêm ao nuôi';
+    if (!units.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-assets';
+      empty.textContent = 'Chưa có khu trồng hoặc ao nuôi. Dùng biểu mẫu phía trên để nhập hồ sơ đầu tiên.';
+      list.appendChild(empty);
+      return;
+    }
+    for (const unit of units) {
+      const card = document.createElement('article');
+      card.className = 'asset-card';
+      const details = document.createElement('div');
+      const type = document.createElement('span');
+      type.className = 'asset-type';
+      type.textContent = unit.unit_type === 'plot' ? 'Khu trồng trọt' : 'Ao nuôi';
+      const title = document.createElement('h3');
+      title.textContent = unit.name + ' · ' + Number(unit.area_ha).toLocaleString('vi-VN') + ' ha';
+      const info = document.createElement('p');
+      const parts = [unit.crop_species, unit.cycle_stage, unit.cultivation_method, unit.irrigation_schedule];
+      if (unit.unit_type === 'pond') parts.push(unit.pond_depth_m ? 'sâu ' + unit.pond_depth_m + ' m' : '', unit.stocked_count != null ? Number(unit.stocked_count).toLocaleString('vi-VN') + ' con thả' : '');
+      if (unit.planting_date) parts.push('ngày ' + new Date(unit.planting_date).toLocaleDateString('vi-VN'));
+      info.textContent = parts.filter(Boolean).join(' · ');
+      details.append(type, title, info);
+      const remove = document.createElement('button');
+      remove.className = 'asset-delete';
+      remove.type = 'button';
+      remove.textContent = 'Xóa';
+      remove.addEventListener('click', async () => {
+        if (!window.confirm('Xóa hồ sơ "' + unit.name + '"?')) return;
+        try { await jsonRequest('/api/v1/farm-units/' + unit.id, { method: 'DELETE' }); await loadFarmData(); }
+        catch (error) { farmMessage.textContent = error.message; }
+      });
+      card.append(details, remove);
+      list.appendChild(card);
+    }
+  }
+
+  async function loadFarmData() {
+    const profile = await jsonRequest('/api/v1/business/profile');
+    const units = Array.isArray(profile.units) ? profile.units : [];
+    renderAccountName();
+    document.querySelector('.brand small').textContent = profile.name + (profile.region ? ' · ' + profile.region : '');
+    $('overview-caption').textContent = units.length ? 'Đang hiển thị ' + units.length + ' khu vực đã lưu của ' + profile.name + '.' : 'Chưa có khu vực nào; hồ sơ mới sẽ hiện ở đây sau khi lưu.';
+    document.querySelector('.advisor-context').innerHTML = '';
+    const contextLabel = document.createElement('strong');
+    contextLabel.textContent = 'Ngữ cảnh: ';
+    document.querySelector('.advisor-context').append(contextLabel, document.createTextNode(profile.name + ' · ' + units.length + ' khu vực đã nhập'));
+    renderFarmUnits(units);
+    return { profile, units };
+  }
+
+  function setUnitTypeFields() {
+    const pond = $('unit-type').value === 'pond';
+    $('stocked-label').hidden = !pond;
+    $('depth-label').hidden = !pond;
+    $('crop-label').firstChild.textContent = pond ? 'Loài thủy sản ' : 'Loại cây / thủy sản ';
+  }
+  function renderAccountName() {
+    const displayName = String(currentUser?.display_name || 'Chủ trang trại').trim();
+    $('account-name').textContent = displayName + ' · ' + (currentUser?.role || 'admin');
+    $('welcome-name').textContent = 'Xin chào, ' + displayName;
+    const words = displayName.split(/\s+/).filter(Boolean);
+    const initials = words.length > 1 ? Array.from(words[0])[0] + Array.from(words[words.length - 1])[0] : Array.from(words[0] || 'CT').slice(0, 2).join('');
+    $('profile-avatar').textContent = initials.toLocaleUpperCase('vi-VN');
+  }
+
+  const displayNameForm = $('display-name-form');
+  $('edit-name-button').addEventListener('click', () => {
+    $('display-name-input').value = currentUser?.display_name || '';
+    $('display-name-message').textContent = '';
+    displayNameForm.hidden = false;
+    $('display-name-input').focus();
+  });
+  $('cancel-display-name').addEventListener('click', () => { displayNameForm.hidden = true; });
+  displayNameForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = $('save-display-name');
+    button.disabled = true;
+    $('display-name-message').textContent = '';
+    try {
+      const result = await jsonRequest('/api/v1/account/profile', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ display_name: $('display-name-input').value }) });
+      currentUser = result.user;
+      renderAccountName();
+      displayNameForm.hidden = true;
+    } catch (error) { $('display-name-message').textContent = error.message; }
+    finally { button.disabled = false; }
+  });
+  $('unit-type').addEventListener('change', setUnitTypeFields);
+  farmForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    farmMessage.textContent = '';
+    const form = new FormData(farmForm);
+    const data = Object.fromEntries(form.entries());
+    $('farm-save').disabled = true;
+    try {
+      await jsonRequest('/api/v1/farm-units', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+      farmForm.reset();
+      setUnitTypeFields();
+      farmMessage.textContent = 'Đã lưu hồ sơ vào MySQL.';
+      await loadFarmData();
+    } catch (error) { farmMessage.textContent = error.message; }
+    finally { $('farm-save').disabled = false; }
+  });
+
+  function startDashboard() {
+    loginView.hidden = true;
+    appRoot.hidden = false;
+    initChart();
+    refreshWeatherStatus();
+    setInterval(refreshWeatherStatus, 60_000);
+    setInterval(refreshDevices, 60_000);
+    setInterval(() => updateChartWindow(), 30_000);
+    refreshLiveSnapshot();
+    setInterval(refreshLiveSnapshot, 5000);
+    loadFarmData().catch(error => { farmMessage.textContent = error.message; });
+  }
+
+  loginForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    loginError.textContent = '';
+    loginSubmit.disabled = true;
+    try {
+      const result = await jsonRequest('/api/v1/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: $('login-username').value, password: $('login-password').value }) });
+      currentUser = result.user;
+      startDashboard();
+    } catch (error) { loginError.textContent = error.message; }
+    finally { loginSubmit.disabled = false; }
+  });
+  $('logout-button').addEventListener('click', async () => {
+    try { await jsonRequest('/api/v1/auth/logout', { method: 'POST' }); } catch {}
+    window.location.reload();
+  });
+
+  async function boot() {
+    setDayPickerBounds();
+    try {
+      const result = await jsonRequest('/api/v1/auth/session');
+      currentUser = result.user;
+      startDashboard();
+    } catch {
+      appRoot.hidden = true;
+      loginView.hidden = false;
+      $('login-username').focus();
+    }
+  }
+  setUnitTypeFields();
+  boot();
 </script>
 </body>
 </html>

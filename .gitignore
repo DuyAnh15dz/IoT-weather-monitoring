@@ -16,8 +16,11 @@ mosquitto/passwordfile
 # Local broker credentials can also be generated under the server tree.
 server/mosquitto/passwordfile
 
-# Generated project deliverables and build inspection output..presentation-build/
+# Generated project deliverables and build inspection output.
+.presentation-build/
 presentation_output/
 
 # This older diagram shows sensors and GPIO assignments that are no longer current.
 iot_environmental_monitoring_system_architecture.png
+.vercel
+.env*

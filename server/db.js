@@ -1,4 +1,5 @@
 const mysql = require('mysql2/promise');
+const crypto = require('crypto');
 
 const pool = mysql.createPool({
   host: process.env.MYSQL_HOST || '127.0.0.1',
@@ -153,6 +154,25 @@ async function init() {
     [process.env.MYSQL_DATABASE || 'iot']
   );
   if (!sourceIndex.length) await pool.query('ALTER TABLE alerts ADD UNIQUE INDEX uniq_alert_source_id (source_id)');
+  await pool.query("CREATE TABLE IF NOT EXISTS businesses (id BIGINT PRIMARY KEY AUTO_INCREMENT, name VARCHAR(160) NOT NULL, region VARCHAR(160) NULL, created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)) ENGINE=InnoDB");
+  await pool.query("CREATE TABLE IF NOT EXISTS users (id BIGINT PRIMARY KEY AUTO_INCREMENT, business_id BIGINT NOT NULL, username VARCHAR(100) NOT NULL UNIQUE, display_name VARCHAR(160) NOT NULL, role VARCHAR(24) NOT NULL DEFAULT 'admin', password_salt CHAR(32) NOT NULL, password_hash CHAR(128) NOT NULL, created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), CONSTRAINT fk_users_business FOREIGN KEY (business_id) REFERENCES businesses(id)) ENGINE=InnoDB");
+  await pool.query("CREATE TABLE IF NOT EXISTS farm_units (id BIGINT PRIMARY KEY AUTO_INCREMENT, business_id BIGINT NOT NULL, unit_type ENUM('plot','pond') NOT NULL, name VARCHAR(120) NOT NULL, area_ha DECIMAL(10,3) NOT NULL, crop_species VARCHAR(120) NOT NULL, cultivation_method VARCHAR(160) NULL, irrigation_schedule VARCHAR(255) NULL, planting_date DATE NULL, cycle_stage VARCHAR(120) NULL, stocked_count INT UNSIGNED NULL, pond_depth_m DECIMAL(7,2) NULL, created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3), INDEX idx_farm_units_business (business_id, unit_type, name), CONSTRAINT fk_farm_units_business FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE) ENGINE=InnoDB");
+
+  const adminUsername = process.env.DEMO_ADMIN_USERNAME || 'owner';
+  const adminPassword = process.env.DEMO_ADMIN_PASSWORD || '';
+  if (adminPassword) {
+    const [existingUsers] = await pool.query('SELECT id FROM users WHERE username=? LIMIT 1', [adminUsername]);
+    if (!existingUsers.length) {
+      const businessName = process.env.DEMO_BUSINESS_NAME || 'Trang trại demo';
+      const region = process.env.DEMO_BUSINESS_REGION || '';
+      await pool.query('INSERT INTO businesses (name, region) VALUES (?, ?)', [businessName, region || null]);
+      const [businessRows] = await pool.query('SELECT id FROM businesses WHERE name=? ORDER BY id DESC LIMIT 1', [businessName]);
+      const salt = crypto.randomBytes(16).toString('hex');
+      const passwordHash = crypto.scryptSync(adminPassword, salt, 64).toString('hex');
+      await pool.query('INSERT INTO users (business_id, username, display_name, role, password_salt, password_hash) VALUES (?, ?, ?, ?, ?, ?)',
+        [businessRows[0].id, adminUsername, process.env.DEMO_ADMIN_NAME || 'Chủ trang trại', 'admin', salt, passwordHash]);
+    }
+  }
 }
 
 async function ensureDevice(conn, deviceId, status = 'online', seenAt = new Date()) {
@@ -296,8 +316,38 @@ async function acknowledgeAlerts(deviceId) {
   );
 }
 
+async function findUserByUsername(username) {
+  const [rows] = await pool.query("SELECT u.id, u.business_id, u.username, u.display_name, u.role, u.password_salt, u.password_hash, b.name AS business_name FROM users u JOIN businesses b ON b.id=u.business_id WHERE u.username=? LIMIT 1", [username]);
+  return rows[0] || null;
+}
+
+async function updateUserDisplayName(userId, displayName) {
+  await pool.query('UPDATE users SET display_name=? WHERE id=?', [displayName, userId]);
+}
+async function getBusinessProfile(businessId) {
+  const [rows] = await pool.query('SELECT id, name, region FROM businesses WHERE id=? LIMIT 1', [businessId]);
+  if (!rows.length) return null;
+  return { ...rows[0], units: await farmUnits(businessId) };
+}
+
+async function farmUnits(businessId) {
+  const [rows] = await pool.query("SELECT id, unit_type, name, area_ha, crop_species, cultivation_method, irrigation_schedule, planting_date, cycle_stage, stocked_count, pond_depth_m, created_at, updated_at FROM farm_units WHERE business_id=? ORDER BY unit_type, name", [businessId]);
+  return rows;
+}
+
+async function createFarmUnit(businessId, unit) {
+  const [result] = await pool.query("INSERT INTO farm_units (business_id, unit_type, name, area_ha, crop_species, cultivation_method, irrigation_schedule, planting_date, cycle_stage, stocked_count, pond_depth_m) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    [businessId, unit.unit_type, unit.name, unit.area_ha, unit.crop_species, unit.cultivation_method || null, unit.irrigation_schedule || null, unit.planting_date || null, unit.cycle_stage || null, unit.stocked_count ?? null, unit.pond_depth_m ?? null]);
+  return result.insertId;
+}
+
+async function deleteFarmUnit(businessId, id) {
+  const [result] = await pool.query('DELETE FROM farm_units WHERE id=? AND business_id=?', [id, businessId]);
+  return result.affectedRows > 0;
+}
+
 async function ping() {
   await pool.query('SELECT 1');
 }
 
-module.exports = { init, saveReading, updateDevice, latest, history, saveExternalWeather, latestExternalWeather, externalWeatherHistory, devices, alerts, createAlert, clearAlert, acknowledgeAlerts, ping };
+module.exports = { init, saveReading, updateDevice, latest, history, saveExternalWeather, latestExternalWeather, externalWeatherHistory, devices, alerts, createAlert, clearAlert, acknowledgeAlerts, findUserByUsername, updateUserDisplayName, getBusinessProfile, farmUnits, createFarmUnit, deleteFarmUnit, ping };
