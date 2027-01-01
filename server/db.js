@@ -158,6 +158,7 @@ async function init() {
   await pool.query("CREATE TABLE IF NOT EXISTS users (id BIGINT PRIMARY KEY AUTO_INCREMENT, business_id BIGINT NOT NULL, username VARCHAR(100) NOT NULL UNIQUE, display_name VARCHAR(160) NOT NULL, role VARCHAR(24) NOT NULL DEFAULT 'admin', password_salt CHAR(32) NOT NULL, password_hash CHAR(128) NOT NULL, created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), CONSTRAINT fk_users_business FOREIGN KEY (business_id) REFERENCES businesses(id)) ENGINE=InnoDB");
   await pool.query("CREATE TABLE IF NOT EXISTS farm_units (id BIGINT PRIMARY KEY AUTO_INCREMENT, business_id BIGINT NOT NULL, unit_type ENUM('plot','pond') NOT NULL, name VARCHAR(120) NOT NULL, area_ha DECIMAL(10,3) NOT NULL, crop_species VARCHAR(120) NOT NULL, cultivation_method VARCHAR(160) NULL, irrigation_schedule VARCHAR(255) NULL, planting_date DATE NULL, cycle_stage VARCHAR(120) NULL, stocked_count INT UNSIGNED NULL, pond_depth_m DECIMAL(7,2) NULL, created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3), INDEX idx_farm_units_business (business_id, unit_type, name), CONSTRAINT fk_farm_units_business FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE) ENGINE=InnoDB");
 
+  await pool.query("CREATE TABLE IF NOT EXISTS knowledge_documents (id BIGINT PRIMARY KEY AUTO_INCREMENT, business_id BIGINT NOT NULL, title VARCHAR(200) NOT NULL, source_type ENUM('url','file') NOT NULL, source_url VARCHAR(2048) NULL, original_filename VARCHAR(255) NULL, mime_type VARCHAR(120) NULL, extracted_text MEDIUMTEXT NOT NULL, created_by BIGINT NULL, created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), INDEX idx_knowledge_business_created (business_id, created_at), CONSTRAINT fk_knowledge_business FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE) ENGINE=InnoDB");
   const adminUsername = process.env.DEMO_ADMIN_USERNAME || 'owner';
   const adminPassword = process.env.DEMO_ADMIN_PASSWORD || '';
   if (adminPassword) {
@@ -346,8 +347,28 @@ async function deleteFarmUnit(businessId, id) {
   return result.affectedRows > 0;
 }
 
+async function knowledgeDocuments(businessId) {
+  const [rows] = await pool.query('SELECT id, title, source_type, source_url, original_filename, mime_type, CHAR_LENGTH(extracted_text) AS character_count, created_at FROM knowledge_documents WHERE business_id=? ORDER BY created_at DESC, id DESC', [businessId]);
+  return rows;
+}
+
+async function knowledgeText(businessId) {
+  const [rows] = await pool.query('SELECT id, title, source_url, original_filename, extracted_text FROM knowledge_documents WHERE business_id=? ORDER BY id DESC LIMIT 100', [businessId]);
+  return rows;
+}
+
+async function createKnowledgeDocument(businessId, document) {
+  const [result] = await pool.query('INSERT INTO knowledge_documents (business_id, title, source_type, source_url, original_filename, mime_type, extracted_text, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [businessId, document.title, document.source_type, document.source_url || null, document.original_filename || null, document.mime_type || null, document.extracted_text, document.created_by || null]);
+  return result.insertId;
+}
+
+async function deleteKnowledgeDocument(businessId, id) {
+  const [result] = await pool.query('DELETE FROM knowledge_documents WHERE id=? AND business_id=?', [id, businessId]);
+  return result.affectedRows > 0;
+}
 async function ping() {
   await pool.query('SELECT 1');
 }
 
-module.exports = { init, saveReading, updateDevice, latest, history, saveExternalWeather, latestExternalWeather, externalWeatherHistory, devices, alerts, createAlert, clearAlert, acknowledgeAlerts, findUserByUsername, updateUserDisplayName, getBusinessProfile, farmUnits, createFarmUnit, deleteFarmUnit, ping };
+module.exports = { init, saveReading, updateDevice, latest, history, saveExternalWeather, latestExternalWeather, externalWeatherHistory, devices, alerts, createAlert, clearAlert, acknowledgeAlerts, findUserByUsername, updateUserDisplayName, getBusinessProfile, farmUnits, createFarmUnit, deleteFarmUnit, knowledgeDocuments, knowledgeText, createKnowledgeDocument, deleteKnowledgeDocument, ping };

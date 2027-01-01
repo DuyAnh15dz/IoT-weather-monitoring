@@ -17,6 +17,8 @@ const { RuleEngine } = require('./rules');
 const weatherApi = require('./weatherapi');
 const nchmf = require('./nchmf');
 const advisor = require('./advisor');
+const knowledge = require('./knowledge');
+const multer = require('multer');
 const auth = require('./auth');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -159,6 +161,80 @@ app.post('/api/v1/device/alert', auth.requireAdmin, async (req, res) => {
     res.status(503).json({ error: { message: 'Không gửi được lệnh tới ESP32.' } });
   }
 });
+const knowledgeUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 4 * 1024 * 1024, files: 1 } });
+function parseKnowledgeUpload(req, res, next) {
+  knowledgeUpload.single('document')(req, res, error => {
+    if (!error) return next();
+    const status = error.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+    return res.status(status).json({ error: { message: status === 413 ? 'File vượt giới hạn 4 MB.' : 'Không đọc được file tải lên.' } });
+  });
+}
+
+app.get('/api/v1/knowledge', auth.requireAdmin, async (req, res) => {
+  try { res.json(await db.knowledgeDocuments(req.user.business_id)); }
+  catch (error) {
+    log('error', 'knowledge list failed', { error: error.message });
+    res.status(500).json({ error: { message: 'Không tải được danh sách tài liệu.' } });
+  }
+});
+
+app.post('/api/v1/knowledge/url', auth.requireAdmin, async (req, res) => {
+  const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
+  const requestedTitle = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+  if (!rawUrl || rawUrl.length > 2048 || requestedTitle.length > 200) {
+    return res.status(400).json({ error: { message: 'URL hoặc tiêu đề không hợp lệ.' } });
+  }
+  try {
+    const imported = await knowledge.importUrl(rawUrl);
+    const title = (requestedTitle || imported.title || new URL(imported.url).hostname).slice(0, 200);
+    const id = await db.createKnowledgeDocument(req.user.business_id, {
+      title, source_type: 'url', source_url: imported.url, mime_type: imported.mimeType,
+      extracted_text: imported.text, created_by: req.user.id,
+    });
+    res.status(201).json({ source: (await db.knowledgeDocuments(req.user.business_id)).find(item => item.id === id) });
+  } catch (error) {
+    log('warn', 'knowledge URL import failed', { error: error.message });
+    res.status(422).json({ error: { message: error.message || 'Không nhập được nội dung từ URL.' } });
+  }
+});
+
+app.post('/api/v1/knowledge/upload', auth.requireAdmin, parseKnowledgeUpload, async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: { message: 'Chọn một file TXT, Markdown, PDF hoặc DOCX.' } });
+  const originalName = path.basename(req.file.originalname || 'tai-lieu');
+  const extension = path.extname(originalName).toLowerCase();
+  if (!['.txt', '.md', '.pdf', '.docx'].includes(extension)) {
+    return res.status(415).json({ error: { message: 'Chỉ hỗ trợ TXT, Markdown, PDF và DOCX.' } });
+  }
+  const requestedTitle = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+  if (requestedTitle.length > 200) return res.status(400).json({ error: { message: 'Tiêu đề tối đa 200 ký tự.' } });
+  try {
+    const extracted = knowledge.cleanText(await knowledge.extractBuffer(req.file.buffer, extension, req.file.mimetype || ''));
+    if (extracted.length < 80) return res.status(422).json({ error: { message: 'Không trích được đủ văn bản. PDF scan/ảnh chưa hỗ trợ OCR.' } });
+    const fallbackTitle = path.basename(originalName, extension).replace(/[_-]+/g, ' ').trim();
+    const title = (requestedTitle || fallbackTitle || 'Tài liệu tải lên').slice(0, 200);
+    const id = await db.createKnowledgeDocument(req.user.business_id, {
+      title, source_type: 'file', original_filename: originalName,
+      mime_type: req.file.mimetype || 'application/octet-stream', extracted_text: extracted, created_by: req.user.id,
+    });
+    res.status(201).json({ source: (await db.knowledgeDocuments(req.user.business_id)).find(item => item.id === id) });
+  } catch (error) {
+    log('warn', 'knowledge file extraction failed', { error: error.message });
+    res.status(422).json({ error: { message: 'Không đọc được nội dung file. Kiểm tra định dạng hoặc thử file khác.' } });
+  }
+});
+
+app.delete('/api/v1/knowledge/:id', auth.requireAdmin, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({ error: { message: 'Mã tài liệu không hợp lệ.' } });
+  try {
+    const deleted = await db.deleteKnowledgeDocument(req.user.business_id, id);
+    if (!deleted) return res.status(404).json({ error: { message: 'Không tìm thấy tài liệu.' } });
+    res.json({ ok: true });
+  } catch (error) {
+    log('error', 'knowledge delete failed', { error: error.message });
+    res.status(500).json({ error: { message: 'Không xóa được tài liệu.' } });
+  }
+});
 const advisorRequestTimes = new Map();
 
 app.post('/api/v1/advisor/chat', async (req, res) => {
@@ -216,8 +292,11 @@ app.post('/api/v1/advisor/chat', async (req, res) => {
   }
 
   try {
-    const farmProfile = await db.getBusinessProfile(req.user.business_id);
-    const result = await advisor.askGemini({ question, history, liveContext, farmProfile });
+    const [farmProfile, knowledgeDocuments] = await Promise.all([
+      db.getBusinessProfile(req.user.business_id),
+      db.knowledgeText(req.user.business_id),
+    ]);
+    const result = await advisor.askGemini({ question, history, liveContext, farmProfile, knowledgeDocuments });
     res.json({
       answer: result.answer,
       model: result.model,
@@ -225,7 +304,7 @@ app.post('/api/v1/advisor/chat', async (req, res) => {
       context_sources: [
         ('Hồ sơ doanh nghiệp: ' + (farmProfile?.name || 'chưa có')),
         'Số đo cảm biến/API hiện có (nếu đã kết nối)',
-        ...result.guides.flatMap(guide => [guide.title, ...(guide.sources || []).map(source => source.title + ': ' + source.url)]),
+        ...result.guides.flatMap(guide => [guide.title, ...(guide.sources || []).map(source => source.url ? source.title + ': ' + source.url : source.title)]),
       ],
     });
   } catch (error) {

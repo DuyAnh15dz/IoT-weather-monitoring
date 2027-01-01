@@ -109,7 +109,10 @@ Dashboard yêu cầu đăng nhập admin. Khung chat gọi POST /api/v1/advisor/
 Cấu hình GEMINI_API_KEY và GEMINI_MODEL trong server/.env. Khi chưa có key, dashboard hiển thị hướng dẫn cấu hình. Free Tier có quota giới hạn; hết quota thì chờ rồi thử lại. Hồ sơ vườn/ao và hướng dẫn đang là dữ liệu demo, chưa phải kho tài liệu chuyên môn đã kiểm duyệt.
 
 Dashboard yêu cầu đăng nhập. Tài khoản admin demo được tạo từ DEMO_ADMIN_USERNAME và DEMO_ADMIN_PASSWORD trong server/.env.example khi database khởi tạo lần đầu. Hãy đổi mật khẩu mẫu trước khi dùng. Form khu trồng/ao nuôi lưu dữ liệu theo doanh nghiệp trong MySQL; session bị xóa khi backend khởi động lại.
-## Firmware ESP32
+
+## Kho kiến thức cố vấn
+
+Admin có thể nhập URL HTTPS công khai hoặc tải TXT, Markdown, PDF có lớp văn bản và DOCX (tối đa 4 MB mỗi file) tại dashboard. Backend trích xuất văn bản không dùng AI và lưu nội dung cùng nguồn trong MySQL theo doanh nghiệp; PDF scan/ảnh chưa có OCR. Khi câu hỏi khớp từ khóa, các đoạn liên quan được gửi cùng ngữ cảnh sang Gemini để tạo câu trả lời, nên chỉ nhập tài liệu bạn được phép chia sẻ với dịch vụ AI. Nếu không muốn gửi nội dung tới Gemini, có thể dùng kết quả tìm kiếm đoạn trích thay cho bước sinh câu trả lời.## Firmware ESP32
 
 Firmware nằm tại `firmware/arduino/IoTWeatherStation/IoTWeatherStation.ino`. Chân hiện được cấu hình trong firmware:
 
@@ -131,6 +134,7 @@ Vercel phục vụ bản tĩnh từ `index.html`; API được proxy qua URL Clo
 - `GET /health/live`, `GET /health/ready`
 - `GET /api/v1/readings/latest`, `GET /api/v1/readings`
 - `GET /api/v1/devices`, `GET /api/v1/alerts`
+- Admin knowledge: `GET/POST/DELETE /api/v1/knowledge`, `POST /api/v1/knowledge/url` and `/upload`
 - POST /api/v1/device/alert (admin): gửi lệnh còi/đèn từ dashboard
 - PATCH /api/v1/account/profile, GET/POST /api/v1/farm-units (admin)
 

@@ -253,16 +253,33 @@
   .form-message { grid-column: 1/-1; margin: 0; min-height: 1.2em; color: var(--muted); font-size: .76rem; }
   .asset-delete { border: 1px solid #efd9d4; border-radius: 8px; background: #fff; color: #a34e39; padding: 6px 9px; font: inherit; font-size: .7rem; cursor: pointer; }
   .empty-assets { grid-column: 1/-1; padding: 16px; background: #fff; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); font-size: .82rem; }
-  @media (max-width: 900px) { .farm-form { grid-template-columns: repeat(2, minmax(130px, 1fr)); } }
+  .knowledge-admin { padding: 18px; margin: 0 0 15px; }
+  .knowledge-admin-head { margin-bottom: 13px; }
+  .knowledge-admin-head h2 { margin: 0 0 3px; font-size: 1rem; }
+  .knowledge-admin-head p, .knowledge-help { margin: 0; color: var(--muted); font-size: .76rem; line-height: 1.45; }
+  .knowledge-forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .knowledge-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; padding: 12px; background: #fbfcfa; border: 1px solid var(--line); border-radius: 11px; }
+  .knowledge-form label { grid-column: 1/-1; display: grid; gap: 5px; color: var(--muted); font-size: .74rem; font-weight: 700; }
+  .knowledge-form input { min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; background: #fff; color: var(--ink); font: inherit; font-size: .8rem; }
+  .knowledge-form button { border: 0; border-radius: 8px; padding: 10px 12px; background: var(--accent); color: #fff; font: inherit; font-size: .76rem; font-weight: 700; cursor: pointer; }
+  .knowledge-form button:disabled { opacity: .55; cursor: wait; }
+  .knowledge-help { margin-top: 9px; }
+  .knowledge-list { display: grid; gap: 8px; margin-top: 12px; }
+  .knowledge-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .knowledge-item h3 { margin: 0 0 3px; font-size: .82rem; }
+  .knowledge-item p { margin: 0; color: var(--muted); font-size: .7rem; overflow-wrap: anywhere; }
+  .knowledge-item a { color: var(--accent); }
+  @media (max-width: 900px) { .knowledge-forms { grid-template-columns: 1fr; } }
+  @media (max-width: 500px) { .knowledge-admin { padding: 13px; } .knowledge-form { grid-template-columns: 1fr; } .knowledge-form label { grid-column: 1; } }  @media (max-width: 900px) { .farm-form { grid-template-columns: repeat(2, minmax(130px, 1fr)); } }
   @media (max-width: 500px) { .farm-form { grid-template-columns: 1fr; } .farm-management { padding: 13px; } .overview-heading { align-items:flex-start; flex-direction:column; } }</style>
 </head>
 <body>
 <section class="login-screen" id="login-view" hidden>
   <form class="login-card" id="login-form">
     <div class="brand-mark login-mark" aria-hidden="true">🌱</div>
-    <span class="eyebrow">FarmSense · demo học tập</span>
+    <span class="eyebrow">Farmer's Assistant · demo học tập</span>
     <h1>Đăng nhập chủ trang trại</h1>
-    <p>Nhập tài khoản admin đã cấu hình trong server/.env.</p>
+    <!-- <p>Nhập tài khoản admin đã cấu hình trong server/.env.</p> -->
     <label>Tên đăng nhập<input id="login-username" name="username" autocomplete="username" required></label>
     <label>Mật khẩu<input id="login-password" name="password" type="password" autocomplete="current-password" required></label>
     <button type="submit" id="login-submit">Đăng nhập</button>
@@ -271,7 +288,7 @@
 </section>
 <div id="app-root" hidden>
 <header class="topbar">
-  <div class="brand"><div class="brand-mark" aria-hidden="true">🌱</div><div><p>FarmSense · Bản mô phỏng</p><h1>Cố vấn Nông nghiệp &amp; Thủy sản</h1><small>Giám sát môi trường · hỗ trợ quyết định theo ngữ cảnh</small></div></div>
+  <div class="brand"><div class="brand-mark" aria-hidden="true">🌱</div><div><p>Farmer's Assistant · Bản mô phỏng</p><h1>Cố vấn Nông nghiệp &amp; Thủy sản</h1><small>Giám sát môi trường · hỗ trợ quyết định theo ngữ cảnh</small></div></div>
   <div class="top-actions"><span class="demo-tag">DỮ LIỆU DEMO</span><div class="profile-chip"><span class="profile-avatar" id="profile-avatar">--</span><span id="account-name">Chủ trang trại</span><button type="button" class="logout-button" id="edit-name-button">Sửa tên</button><button type="button" class="logout-button" id="logout-button">Đăng xuất</button></div><div class="states"><span class="state" id="link-state" data-state="down">Server: đang kết nối</span><span class="state" id="device-state" data-state="unknown">Thiết bị: chưa rõ</span></div></div>
 </header>
 <main class="app-shell">
@@ -285,7 +302,24 @@
   </section>
   <section class="asset-grid" id="farm-unit-list" aria-label="Khu vực sản xuất"></section>
   <section class="farm-management panel" id="farm-management" aria-label="Quản lý khu trồng và ao nuôi"><div class="farm-management-head"><div><h2>Hồ sơ doanh nghiệp</h2><p>Thêm khu trồng hoặc ao nuôi. Chỉ admin được phép thay đổi.</p></div><span class="role-pill" id="role-pill">admin</span></div><form id="farm-unit-form" class="farm-form"><label>Loại khu vực<select name="unit_type" id="unit-type"><option value="plot">Khu trồng trọt</option><option value="pond">Ao nuôi</option></select></label><label>Tên khu vực<input name="name" maxlength="120" required placeholder="Ví dụ: Vườn xoài A"></label><label>Diện tích (ha)<input name="area_ha" type="number" min="0.001" step="0.001" required></label><label id="crop-label">Loại cây / thủy sản<input name="crop_species" maxlength="120" required placeholder="Xoài, cá rô phi..."></label><label>Phương thức canh tác<input name="cultivation_method" maxlength="160" placeholder="Tưới nhỏ giọt, quảng canh..."></label><label>Lịch tưới / quản lý nước<input name="irrigation_schedule" maxlength="255" placeholder="Giờ tưới, chu kỳ thay nước..."></label><label>Ngày gieo trồng / thả giống<input name="planting_date" type="date"></label><label>Giai đoạn<input name="cycle_stage" maxlength="120" placeholder="Ra hoa, sinh trưởng, đang nuôi..."></label><label id="stocked-label" hidden>Số lượng thả<input name="stocked_count" type="number" min="0" step="1"></label><label id="depth-label" hidden>Độ sâu ao (m)<input name="pond_depth_m" type="number" min="0.01" step="0.01"></label><button type="submit" id="farm-save">Thêm khu vực</button><p class="form-message" id="farm-message" aria-live="polite"></p></form></section>
-  <div class="dashboard-columns">
+  <section class="knowledge-admin panel" id="knowledge-admin" aria-label="Kho kiến thức cố vấn">
+    <div class="knowledge-admin-head"><h2>Kho kiến thức cố vấn</h2><p>Thêm nguồn để Gemini trích dẫn. Trích xuất và tìm kiếm tài liệu không dùng AI.</p></div>
+    <div class="knowledge-forms">
+      <form id="knowledge-url-form" class="knowledge-form">
+        <label>Tiêu đề (không bắt buộc)<input id="knowledge-url-title" maxlength="200" placeholder="Tự lấy từ trang nếu để trống"></label>
+        <label>Đường dẫn HTTPS<input id="knowledge-url" type="url" maxlength="2048" placeholder="https://..." required></label>
+        <button type="submit">Nhập liên kết</button>
+      </form>
+      <form id="knowledge-file-form" class="knowledge-form">
+        <label>Tiêu đề (không bắt buộc)<input id="knowledge-file-title" maxlength="200" placeholder="Mặc định dùng tên file"></label>
+        <label>Tài liệu · tối đa 4 MB<input id="knowledge-file" name="document" type="file" accept=".txt,.md,.pdf,.docx,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required></label>
+        <button type="submit">Tải tài liệu</button>
+      </form>
+    </div>
+    <p class="knowledge-help">Hỗ trợ TXT, Markdown, PDF có lớp văn bản và DOCX. PDF scan/ảnh chưa có OCR. Chỉ nhập URL HTTPS công khai.</p>
+    <p class="form-message" id="knowledge-message" aria-live="polite"></p>
+    <div class="knowledge-list" id="knowledge-list"></div>
+  </section>  <div class="dashboard-columns">
     <div class="monitor-stack">
       <section class="panel">
         <div class="monitor-overview"><h2>Thiết bị và điều kiện môi trường</h2><p>Chọn một cảm biến để xem lịch sử. Nguồn và thời điểm dữ liệu được giữ rõ ràng.</p></div>
@@ -753,7 +787,10 @@
   const loginError = $('login-error');
   const loginSubmit = $('login-submit');
   const farmForm = $('farm-unit-form');
-  const farmMessage = $('farm-message');
+  const knowledgeUrlForm = $('knowledge-url-form');
+  const knowledgeFileForm = $('knowledge-file-form');
+  const knowledgeMessage = $('knowledge-message');
+  const knowledgeList = $('knowledge-list');  const farmMessage = $('farm-message');
   let currentUser = null;
 
   async function jsonRequest(url, options = {}) {
@@ -823,6 +860,54 @@
     return { profile, units };
   }
 
+  function renderKnowledgeSources(sources) {
+    knowledgeList.replaceChildren();
+    if (!sources.length) {
+      const empty = document.createElement('p');
+      empty.className = 'empty-assets';
+      empty.textContent = 'Chưa có tài liệu trong kho kiến thức.';
+      knowledgeList.appendChild(empty);
+      return;
+    }
+    for (const source of sources) {
+      const item = document.createElement('article');
+      item.className = 'knowledge-item';
+      const details = document.createElement('div');
+      const title = document.createElement('h3');
+      title.textContent = source.title;
+      const meta = document.createElement('p');
+      const kind = source.source_type === 'url' ? 'Liên kết' : (source.original_filename || 'Tài liệu');
+      const savedAt = source.created_at ? new Date(source.created_at).toLocaleString('vi-VN') : '';
+      meta.textContent = `${kind} · ${Number(source.character_count || 0).toLocaleString('vi-VN')} ký tự · ${savedAt}`;
+      details.append(title, meta);
+      if (source.source_url) {
+        const link = document.createElement('a');
+        link.href = source.source_url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Mở nguồn';
+        meta.append(' · ', link);
+      }
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'asset-delete';
+      remove.textContent = 'Xóa';
+      remove.addEventListener('click', async () => {
+        if (!window.confirm(`Xóa tài liệu “${source.title}” khỏi kho kiến thức?`)) return;
+        try {
+          await jsonRequest('/api/v1/knowledge/' + encodeURIComponent(source.id), { method: 'DELETE' });
+          await loadKnowledgeSources();
+        } catch (error) { knowledgeMessage.textContent = error.message; }
+      });
+      item.append(details, remove);
+      knowledgeList.appendChild(item);
+    }
+  }
+
+  async function loadKnowledgeSources() {
+    const sources = await jsonRequest('/api/v1/knowledge');
+    renderKnowledgeSources(sources);
+  }
   function setUnitTypeFields() {
     const pond = $('unit-type').value === 'pond';
     $('stocked-label').hidden = !pond;
@@ -876,6 +961,43 @@
     finally { $('farm-save').disabled = false; }
   });
 
+  knowledgeUrlForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = knowledgeUrlForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+    knowledgeMessage.textContent = 'Đang lấy và trích xuất nội dung từ URL...';
+    try {
+      await jsonRequest('/api/v1/knowledge/url', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ url: $('knowledge-url').value, title: $('knowledge-url-title').value }),
+      });
+      knowledgeUrlForm.reset();
+      knowledgeMessage.textContent = 'Đã thêm nguồn vào kho kiến thức.';
+      await loadKnowledgeSources();
+    } catch (error) { knowledgeMessage.textContent = error.message; }
+    finally { button.disabled = false; }
+  });
+
+  knowledgeFileForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = knowledgeFileForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+    knowledgeMessage.textContent = 'Đang tải và trích xuất nội dung...';
+    try {
+      const body = new FormData();
+      body.append('document', $('knowledge-file').files[0]);
+      body.append('title', $('knowledge-file-title').value);
+      const response = await fetch('/api/v1/knowledge/upload', { method: 'POST', body });
+      let payload = {};
+      try { payload = await response.json(); } catch {}
+      if (!response.ok) throw new Error(payload.error?.message || 'Không tải được tài liệu.');
+      knowledgeFileForm.reset();
+      knowledgeMessage.textContent = 'Đã trích xuất và thêm tài liệu vào kho kiến thức.';
+      await loadKnowledgeSources();
+    } catch (error) { knowledgeMessage.textContent = error.message; }
+    finally { button.disabled = false; }
+  });
   function startDashboard() {
     loginView.hidden = true;
     appRoot.hidden = false;
@@ -887,6 +1009,7 @@
     refreshLiveSnapshot();
     setInterval(refreshLiveSnapshot, 5000);
     loadFarmData().catch(error => { farmMessage.textContent = error.message; });
+    loadKnowledgeSources().catch(error => { knowledgeMessage.textContent = error.message; });
   }
 
   loginForm.addEventListener('submit', async event => {
