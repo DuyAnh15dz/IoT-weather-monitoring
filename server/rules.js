@@ -41,6 +41,11 @@ class RuleEngine {
     this.durationMs = Math.max(0, envNumber('ALERT_REQUIRED_DURATION_MS', 0));
   }
 
+  setThresholds(thresholds) {
+    const values = new Map((thresholds || []).map(item => [item.code, Number(item.threshold)]));
+    this.rules = configuredRules().map(rule => values.has(rule.code) ? { ...rule, threshold: values.get(rule.code) } : rule);
+  }
+
   restoreActive(alerts) {
     for (const alert of alerts || []) {
       const key = `${alert.device_id}:${alert.rule_code}`;

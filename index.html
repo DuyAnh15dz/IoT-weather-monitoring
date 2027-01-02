@@ -253,6 +253,18 @@
   .form-message { grid-column: 1/-1; margin: 0; min-height: 1.2em; color: var(--muted); font-size: .76rem; }
   .asset-delete { border: 1px solid #efd9d4; border-radius: 8px; background: #fff; color: #a34e39; padding: 6px 9px; font: inherit; font-size: .7rem; cursor: pointer; }
   .empty-assets { grid-column: 1/-1; padding: 16px; background: #fff; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); font-size: .82rem; }
+  .threshold-admin { padding: 18px; margin: 0 0 15px; }
+  .threshold-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:12px; }
+  .threshold-head h2 { margin:0 0 3px; font-size:1rem; }
+  .threshold-head p, .threshold-history { margin:0; color:var(--muted); font-size:.76rem; line-height:1.45; }
+  .threshold-form { display:grid; grid-template-columns:repeat(5,minmax(130px,1fr)); gap:10px; align-items:end; }
+  .threshold-form label { display:grid; gap:5px; color:var(--muted); font-size:.74rem; font-weight:700; }
+  .threshold-form input { width:100%; border:1px solid var(--line); border-radius:8px; padding:9px 10px; background:#fbfcfa; color:var(--ink); font:inherit; }
+  .threshold-form button { min-height:38px; border:0; border-radius:8px; padding:9px 12px; background:var(--accent); color:#fff; font:inherit; font-weight:700; cursor:pointer; }
+  .threshold-history { margin-top:12px; display:grid; gap:6px; }
+  .threshold-history-row { padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  @media (max-width:900px) { .threshold-form { grid-template-columns:repeat(2,minmax(130px,1fr)); } }
+  @media (max-width:500px) { .threshold-admin { padding:13px; } .threshold-form { grid-template-columns:1fr; } }
   .knowledge-admin { padding: 18px; margin: 0 0 15px; }
   .knowledge-admin-head { margin-bottom: 13px; }
   .knowledge-admin-head h2 { margin: 0 0 3px; font-size: 1rem; }
@@ -278,7 +290,7 @@
   <form class="login-card" id="login-form">
     <div class="brand-mark login-mark" aria-hidden="true">🌱</div>
     <span class="eyebrow">Farmer's Assistant · demo học tập</span>
-    <h1>Đăng nhập chủ trang trại</h1>
+    <h1>Đăng nhập dashboard</h1>
     <!-- <p>Nhập tài khoản admin đã cấu hình trong server/.env.</p> -->
     <label>Tên đăng nhập<input id="login-username" name="username" autocomplete="username" required></label>
     <label>Mật khẩu<input id="login-password" name="password" type="password" autocomplete="current-password" required></label>
@@ -302,9 +314,21 @@
   </section>
   <section class="asset-grid" id="farm-unit-list" aria-label="Khu vực sản xuất"></section>
   <section class="farm-management panel" id="farm-management" aria-label="Quản lý khu trồng và ao nuôi"><div class="farm-management-head"><div><h2>Hồ sơ doanh nghiệp</h2><p>Thêm khu trồng hoặc ao nuôi. Chỉ admin được phép thay đổi.</p></div><span class="role-pill" id="role-pill">admin</span></div><form id="farm-unit-form" class="farm-form"><label>Loại khu vực<select name="unit_type" id="unit-type"><option value="plot">Khu trồng trọt</option><option value="pond">Ao nuôi</option></select></label><label>Tên khu vực<input name="name" maxlength="120" required placeholder="Ví dụ: Vườn xoài A"></label><label>Diện tích (ha)<input name="area_ha" type="number" min="0.001" step="0.001" required></label><label id="crop-label">Loại cây / thủy sản<input name="crop_species" maxlength="120" required placeholder="Xoài, cá rô phi..."></label><label>Phương thức canh tác<input name="cultivation_method" maxlength="160" placeholder="Tưới nhỏ giọt, quảng canh..."></label><label>Lịch tưới / quản lý nước<input name="irrigation_schedule" maxlength="255" placeholder="Giờ tưới, chu kỳ thay nước..."></label><label>Ngày gieo trồng / thả giống<input name="planting_date" type="date"></label><label>Giai đoạn<input name="cycle_stage" maxlength="120" placeholder="Ra hoa, sinh trưởng, đang nuôi..."></label><label id="stocked-label" hidden>Số lượng thả<input name="stocked_count" type="number" min="0" step="1"></label><label id="depth-label" hidden>Độ sâu ao (m)<input name="pond_depth_m" type="number" min="0.01" step="0.01"></label><button type="submit" id="farm-save">Thêm khu vực</button><p class="form-message" id="farm-message" aria-live="polite"></p></form></section>
+  <section class="threshold-admin panel" id="threshold-admin" aria-label="Ngưỡng cảnh báo thời tiết">
+    <div class="threshold-head"><div><h2>Ngưỡng cảnh báo thời tiết</h2><p id="threshold-description">Admin và manager có thể điều chỉnh. Mỗi thay đổi được lưu vào lịch sử.</p></div><span class="role-pill">Theo dõi</span></div>
+    <form class="threshold-form" id="alert-threshold-form">
+      <label>Nhiệt độ cao (°C)<input type="number" min="20" max="60" step="0.1" data-threshold-code="heat" required></label>
+      <label>Nhiệt độ thấp (°C)<input type="number" min="-10" max="30" step="0.1" data-threshold-code="cold" required></label>
+      <label>Độ ẩm cao (%)<input type="number" min="0" max="100" step="1" data-threshold-code="humidity_high" required></label>
+      <label>Gió mạnh (m/s)<input type="number" min="0.1" max="150" step="0.1" data-threshold-code="wind_speed" required></label>
+      <button id="save-thresholds" type="submit">Lưu ngưỡng</button>
+      <p class="form-message" id="threshold-message" aria-live="polite"></p>
+    </form>
+    <div class="threshold-history" id="threshold-history" aria-live="polite"></div>
+  </section>
   <section class="knowledge-admin panel" id="knowledge-admin" aria-label="Kho kiến thức cố vấn">
     <div class="knowledge-admin-head"><h2>Kho kiến thức cố vấn</h2><p>Thêm nguồn để Gemini trích dẫn. Trích xuất và tìm kiếm tài liệu không dùng AI.</p></div>
-    <div class="knowledge-forms">
+    <div class="knowledge-forms" id="knowledge-forms">
       <form id="knowledge-url-form" class="knowledge-form">
         <label>Tiêu đề (không bắt buộc)<input id="knowledge-url-title" maxlength="200" placeholder="Tự lấy từ trang nếu để trống"></label>
         <label>Đường dẫn HTTPS<input id="knowledge-url" type="url" maxlength="2048" placeholder="https://..." required></label>
@@ -790,7 +814,11 @@
   const knowledgeUrlForm = $('knowledge-url-form');
   const knowledgeFileForm = $('knowledge-file-form');
   const knowledgeMessage = $('knowledge-message');
-  const knowledgeList = $('knowledge-list');  const farmMessage = $('farm-message');
+  const knowledgeList = $('knowledge-list');
+  const farmMessage = $('farm-message');
+  const thresholdForm = $('alert-threshold-form');
+  const thresholdMessage = $('threshold-message');
+  const thresholdHistory = $('threshold-history');
   let currentUser = null;
 
   async function jsonRequest(url, options = {}) {
@@ -813,7 +841,7 @@
     if (!units.length) {
       const empty = document.createElement('div');
       empty.className = 'empty-assets';
-      empty.textContent = 'Chưa có khu trồng hoặc ao nuôi. Dùng biểu mẫu phía trên để nhập hồ sơ đầu tiên.';
+      empty.textContent = currentUser?.role === 'admin' ? 'Chưa có khu trồng hoặc ao nuôi. Dùng biểu mẫu phía trên để nhập hồ sơ đầu tiên.' : 'Chưa có dữ liệu khu trồng hoặc ao nuôi để xem.';
       list.appendChild(empty);
       return;
     }
@@ -832,6 +860,7 @@
       if (unit.planting_date) parts.push('ngày ' + new Date(unit.planting_date).toLocaleDateString('vi-VN'));
       info.textContent = parts.filter(Boolean).join(' · ');
       details.append(type, title, info);
+      if (currentUser?.role === 'admin') {
       const remove = document.createElement('button');
       remove.className = 'asset-delete';
       remove.type = 'button';
@@ -842,6 +871,7 @@
         catch (error) { farmMessage.textContent = error.message; }
       });
       card.append(details, remove);
+      } else card.append(details);
       list.appendChild(card);
     }
   }
@@ -851,7 +881,7 @@
     const units = Array.isArray(profile.units) ? profile.units : [];
     renderAccountName();
     document.querySelector('.brand small').textContent = profile.name + (profile.region ? ' · ' + profile.region : '');
-    $('overview-caption').textContent = units.length ? 'Đang hiển thị ' + units.length + ' khu vực đã lưu của ' + profile.name + '.' : 'Chưa có khu vực nào; hồ sơ mới sẽ hiện ở đây sau khi lưu.';
+    $('overview-caption').textContent = units.length ? 'Đang hiển thị ' + units.length + ' khu vực đã lưu của ' + profile.name + '.' : currentUser?.role === 'admin' ? 'Chưa có khu vực nào; thêm hồ sơ bằng biểu mẫu bên dưới.' : 'Chưa có khu vực nào được khai báo.';
     document.querySelector('.advisor-context').innerHTML = '';
     const contextLabel = document.createElement('strong');
     contextLabel.textContent = 'Ngữ cảnh: ';
@@ -888,6 +918,7 @@
         link.textContent = 'Mở nguồn';
         meta.append(' · ', link);
       }
+      if (currentUser?.role === 'admin') {
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'asset-delete';
@@ -900,6 +931,7 @@
         } catch (error) { knowledgeMessage.textContent = error.message; }
       });
       item.append(details, remove);
+      } else item.append(details);
       knowledgeList.appendChild(item);
     }
   }
@@ -908,6 +940,65 @@
     const sources = await jsonRequest('/api/v1/knowledge');
     renderKnowledgeSources(sources);
   }
+  function renderThresholds(data) {
+    for (const input of document.querySelectorAll('[data-threshold-code]')) {
+      const row = data.thresholds.find(item => item.code === input.dataset.thresholdCode);
+      if (row) input.value = row.threshold;
+      input.disabled = currentUser?.role === 'guest';
+    }
+    $('save-thresholds').hidden = currentUser?.role === 'guest';
+    thresholdHistory.replaceChildren();
+    if (!data.history.length) {
+      const empty = document.createElement('div');
+      empty.className = 'threshold-history-row';
+      empty.textContent = 'Chưa có lần thay đổi ngưỡng nào.';
+      thresholdHistory.appendChild(empty);
+      return;
+    }
+    const names = { heat: 'Nhiệt độ cao', cold: 'Nhiệt độ thấp', humidity_high: 'Độ ẩm cao', wind_speed: 'Gió mạnh' };
+    for (const row of data.history) {
+      const item = document.createElement('div');
+      item.className = 'threshold-history-row';
+      const unit = row.rule_code === 'heat' || row.rule_code === 'cold' ? '°C' : row.rule_code === 'humidity_high' ? '%' : ' m/s';
+      item.textContent = (names[row.rule_code] || row.rule_code) + ': ' + Number(row.old_value) + unit + ' → ' + Number(row.new_value) + unit + ' · ' + row.changed_by_name + ' (' + (row.changed_by_username || '') + ') · ' + new Date(row.changed_at).toLocaleString('vi-VN');
+      thresholdHistory.appendChild(item);
+    }
+  }
+  async function loadThresholds() {
+    renderThresholds(await jsonRequest('/api/v1/alert-thresholds'));
+  }
+  function applyRolePermissions() {
+    const role = currentUser?.role || 'guest';
+    const isAdmin = role === 'admin';
+    const canManage = isAdmin || role === 'manager';
+    $('role-pill').textContent = role === 'admin' ? 'Admin' : role === 'manager' ? 'Manager' : 'Guest · chỉ xem';
+    $('farm-unit-form').hidden = !isAdmin;
+    document.querySelector('.overview-link').hidden = !isAdmin;
+    $('edit-name-button').hidden = !isAdmin;
+    $('display-name-form').hidden = true;
+    $('knowledge-forms').hidden = !canManage;
+    $('knowledge-admin').querySelector('.knowledge-admin-head p').textContent = role === 'guest' ? 'Danh sách tài liệu đã nạp vào kho kiến thức.' : 'Thêm URL hoặc tài liệu để Gemini trích dẫn. Admin có thể xóa nguồn.';
+    document.querySelector('.alarm-controls').hidden = !isAdmin;
+    $('advisor-form').hidden = role === 'guest';
+    document.querySelector('.advisor-suggestions').hidden = role === 'guest';
+    document.querySelector('.advisor-note').textContent = role === 'guest' ? 'Tài khoản guest chỉ xem dữ liệu dashboard.' : 'AI dùng Gemini Free Tier và nội dung mô phỏng. Câu trả lời có thể sai; không dùng để quyết định thuốc, hóa chất hoặc thay thế chuyên gia.';
+    $('threshold-description').textContent = canManage ? 'Admin và manager có thể điều chỉnh. Mỗi thay đổi được lưu tên tài khoản và thời gian.' : 'Ngưỡng hiện tại và lịch sử thay đổi. Guest chỉ có quyền xem.';
+    renderAccountName();
+  }
+  thresholdForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = $('save-thresholds');
+    button.disabled = true;
+    thresholdMessage.textContent = '';
+    const thresholds = Object.fromEntries([...document.querySelectorAll('[data-threshold-code]')].map(input => [input.dataset.thresholdCode, Number(input.value)]));
+    try {
+      const data = await jsonRequest('/api/v1/alert-thresholds', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ thresholds }) });
+      renderThresholds(data);
+      thresholdMessage.textContent = 'Đã lưu ngưỡng; lịch sử thay đổi đã ghi nhận.';
+    } catch (error) { thresholdMessage.textContent = error.message; }
+    finally { button.disabled = false; }
+  });
+
   function setUnitTypeFields() {
     const pond = $('unit-type').value === 'pond';
     $('stocked-label').hidden = !pond;
@@ -999,6 +1090,7 @@
     finally { button.disabled = false; }
   });
   function startDashboard() {
+    applyRolePermissions();
     loginView.hidden = true;
     appRoot.hidden = false;
     initChart();
@@ -1010,6 +1102,7 @@
     setInterval(refreshLiveSnapshot, 5000);
     loadFarmData().catch(error => { farmMessage.textContent = error.message; });
     loadKnowledgeSources().catch(error => { knowledgeMessage.textContent = error.message; });
+    loadThresholds().catch(error => { thresholdMessage.textContent = error.message; });
   }
 
   loginForm.addEventListener('submit', async event => {

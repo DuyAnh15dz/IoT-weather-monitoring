@@ -13,7 +13,7 @@ const { WebSocketServer, WebSocket } = require('ws');
 const mqtt = require('mqtt');
 const crypto = require('crypto');
 const db = require('./db');
-const { RuleEngine } = require('./rules');
+const { RuleEngine, configuredRules } = require('./rules');
 const weatherApi = require('./weatherapi');
 const nchmf = require('./nchmf');
 const advisor = require('./advisor');
@@ -144,6 +144,40 @@ app.delete('/api/v1/farm-units/:id', auth.requireAdmin, async (req, res) => {
   }
 });
 
+app.get('/api/v1/alert-thresholds', async (req, res) => {
+  try {
+    const defaults = configuredRules();
+    const [thresholds, history] = await Promise.all([db.alertThresholds(req.user.business_id, defaults), db.alertThresholdHistory(req.user.business_id, 50)]);
+    res.json({ thresholds, history });
+  } catch (error) {
+    log('error', 'alert threshold query failed', { error: error.message });
+    res.status(500).json({ error: { message: 'Không tải được ngưỡng và lịch sử thay đổi.' } });
+  }
+});
+app.put('/api/v1/alert-thresholds', auth.requireThresholdManager, async (req, res) => {
+  const defaults = configuredRules();
+  const values = req.body?.thresholds;
+  if (!values || typeof values !== 'object' || Array.isArray(values) || defaults.some(rule => !Number.isFinite(Number(values[rule.code])))) {
+    return res.status(400).json({ error: { message: 'Cần nhập đủ các ngưỡng hợp lệ.' } });
+  }
+  const ranges = { heat: [20, 60], cold: [-10, 30], humidity_high: [0, 100], wind_speed: [0.1, 150] };
+  for (const rule of defaults) {
+    const value = Number(values[rule.code]);
+    const range = ranges[rule.code] || [-1000, 1000];
+    if (value < range[0] || value > range[1]) return res.status(400).json({ error: { message: 'Ngưỡng ' + rule.code + ' phải trong khoảng ' + range[0] + ' đến ' + range[1] + '.' } });
+  }
+  if (Number(values.cold) >= Number(values.heat)) return res.status(400).json({ error: { message: 'Ngưỡng nhiệt độ thấp phải nhỏ hơn ngưỡng nhiệt độ cao.' } });
+  try {
+    const thresholds = await db.updateAlertThresholds(req.user.business_id, values, req.user.id, defaults);
+    ruleEngine.setThresholds(thresholds);
+    log('info', 'alert thresholds updated', { business_id: req.user.business_id, changed_by: req.user.username });
+    res.json({ thresholds, history: await db.alertThresholdHistory(req.user.business_id, 50) });
+  } catch (error) {
+    log('error', 'alert threshold update failed', { error: error.message });
+    res.status(500).json({ error: { message: 'Không lưu được ngưỡng cảnh báo.' } });
+  }
+});
+
 app.post('/api/v1/device/alert', auth.requireAdmin, async (req, res) => {
   if (typeof req.body?.alert !== 'boolean') {
     return res.status(400).json({ error: { message: 'Lệnh cảnh báo không hợp lệ.' } });
@@ -170,7 +204,7 @@ function parseKnowledgeUpload(req, res, next) {
   });
 }
 
-app.get('/api/v1/knowledge', auth.requireAdmin, async (req, res) => {
+app.get('/api/v1/knowledge', async (req, res) => {
   try { res.json(await db.knowledgeDocuments(req.user.business_id)); }
   catch (error) {
     log('error', 'knowledge list failed', { error: error.message });
@@ -178,7 +212,7 @@ app.get('/api/v1/knowledge', auth.requireAdmin, async (req, res) => {
   }
 });
 
-app.post('/api/v1/knowledge/url', auth.requireAdmin, async (req, res) => {
+app.post('/api/v1/knowledge/url', auth.requireThresholdManager, async (req, res) => {
   const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
   const requestedTitle = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
   if (!rawUrl || rawUrl.length > 2048 || requestedTitle.length > 200) {
@@ -198,7 +232,7 @@ app.post('/api/v1/knowledge/url', auth.requireAdmin, async (req, res) => {
   }
 });
 
-app.post('/api/v1/knowledge/upload', auth.requireAdmin, parseKnowledgeUpload, async (req, res) => {
+app.post('/api/v1/knowledge/upload', auth.requireThresholdManager, parseKnowledgeUpload, async (req, res) => {
   if (!req.file) return res.status(400).json({ error: { message: 'Chọn một file TXT, Markdown, PDF hoặc DOCX.' } });
   const originalName = path.basename(req.file.originalname || 'tai-lieu');
   const extension = path.extname(originalName).toLowerCase();
@@ -237,7 +271,7 @@ app.delete('/api/v1/knowledge/:id', auth.requireAdmin, async (req, res) => {
 });
 const advisorRequestTimes = new Map();
 
-app.post('/api/v1/advisor/chat', async (req, res) => {
+app.post('/api/v1/advisor/chat', auth.requireRole(['admin', 'manager']), async (req, res) => {
   const now = Date.now();
   const requestKey = req.ip || 'unknown';
   const recent = (advisorRequestTimes.get(requestKey) || []).filter(time => now - time < 60_000);
@@ -477,7 +511,7 @@ wss.on('connection', async (socket, request) => {
     let msg;
     try { msg = JSON.parse(raw.toString()); } catch { return; }
     // UI may request a safe all-off command; arbitrary MQTT topics are never accepted.
-    if (msg.type === 'command' && (msg.alert === true || msg.alert === false || msg.relay === 'on' || msg.relay === 'off')) {
+    if (session.user.role === 'admin' && msg.type === 'command' && (msg.alert === true || msg.alert === false || msg.relay === 'on' || msg.relay === 'off')) {
       try {
         const turnOn = msg.alert === true || msg.relay === 'on';
         if (!turnOn) await ruleEngine.acknowledge(DEVICE_ID, publishCommand, db, broadcast);
@@ -649,6 +683,8 @@ async function shutdown(signal) {
 (async () => {
   try {
     await db.init();
+    const admin = await db.findUserByUsername(process.env.DEMO_ADMIN_USERNAME || 'owner');
+    if (admin) ruleEngine.setThresholds(await db.alertThresholds(admin.business_id, configuredRules()));
     ruleEngine.restoreActive(await db.alerts(DEVICE_ID));
     server.listen(PORT, '0.0.0.0', () => log('info', 'HTTP server listening', { port: PORT }));
     if (WEATHER_API_KEY && WEATHER_LOCATION) {

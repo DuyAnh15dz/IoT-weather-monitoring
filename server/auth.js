@@ -40,14 +40,19 @@ function requireSession(req, res, next) {
   next();
 }
 
-function requireAdmin(req, res, next) {
-  if (req.user?.role !== 'admin') return res.status(403).json({ error: { code: 'ADMIN_REQUIRED', message: 'Chỉ tài khoản admin mới được thay đổi hồ sơ.' } });
-  next();
+function requireRole(roles) {
+  const allowed = new Set(Array.isArray(roles) ? roles : [roles]);
+  return (req, res, next) => {
+    if (!req.user || !allowed.has(req.user.role)) return res.status(403).json({ error: { code: 'ROLE_FORBIDDEN', message: 'Tài khoản của bạn không có quyền thực hiện thao tác này.' } });
+    next();
+  };
 }
+const requireAdmin = requireRole('admin');
+const requireThresholdManager = requireRole(['admin', 'manager']);
 
 async function login(db, username, password, res) {
   const user = await db.findUserByUsername(username);
-  if (!user || user.role !== 'admin') return null;
+  if (!user || !['admin', 'manager', 'guest'].includes(user.role)) return null;
   const digest = crypto.scryptSync(String(password), user.password_salt, 64).toString('hex');
   if (!safeEqual(digest, user.password_hash)) return null;
   const token = crypto.randomBytes(32).toString('base64url');
@@ -76,4 +81,4 @@ function logout(req, res) {
   res.clearCookie(COOKIE_NAME, { httpOnly: true, sameSite: 'lax', secure: process.env.COOKIE_SECURE === 'true', path: '/' });
 }
 
-module.exports = { getSessionFromRequest, requireSession, requireAdmin, login, logout };
+module.exports = { getSessionFromRequest, requireSession, requireRole, requireAdmin, requireThresholdManager, login, logout };

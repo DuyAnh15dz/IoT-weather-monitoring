@@ -160,19 +160,39 @@ async function init() {
   await pool.query("CREATE TABLE IF NOT EXISTS farm_units (id BIGINT PRIMARY KEY AUTO_INCREMENT, business_id BIGINT NOT NULL, unit_type ENUM('plot','pond') NOT NULL, name VARCHAR(120) NOT NULL, area_ha DECIMAL(10,3) NOT NULL, crop_species VARCHAR(120) NOT NULL, cultivation_method VARCHAR(160) NULL, irrigation_schedule VARCHAR(255) NULL, planting_date DATE NULL, cycle_stage VARCHAR(120) NULL, stocked_count INT UNSIGNED NULL, pond_depth_m DECIMAL(7,2) NULL, created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3), INDEX idx_farm_units_business (business_id, unit_type, name), CONSTRAINT fk_farm_units_business FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE) ENGINE=InnoDB");
 
   await pool.query("CREATE TABLE IF NOT EXISTS knowledge_documents (id BIGINT PRIMARY KEY AUTO_INCREMENT, business_id BIGINT NOT NULL, title VARCHAR(200) NOT NULL, source_type ENUM('url','file') NOT NULL, source_url VARCHAR(2048) NULL, original_filename VARCHAR(255) NULL, mime_type VARCHAR(120) NULL, extracted_text MEDIUMTEXT NOT NULL, created_by BIGINT NULL, created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), INDEX idx_knowledge_business_created (business_id, created_at), CONSTRAINT fk_knowledge_business FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE) ENGINE=InnoDB");
+  await pool.query("CREATE TABLE IF NOT EXISTS alert_thresholds (business_id BIGINT NOT NULL, rule_code VARCHAR(40) NOT NULL, threshold_value DECIMAL(10,3) NOT NULL, updated_by BIGINT NULL, updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3), PRIMARY KEY (business_id, rule_code), CONSTRAINT fk_threshold_business FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE, CONSTRAINT fk_threshold_updated_by FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL) ENGINE=InnoDB");
+  await pool.query("CREATE TABLE IF NOT EXISTS alert_threshold_history (id BIGINT PRIMARY KEY AUTO_INCREMENT, business_id BIGINT NOT NULL, rule_code VARCHAR(40) NOT NULL, old_value DECIMAL(10,3) NOT NULL, new_value DECIMAL(10,3) NOT NULL, changed_by BIGINT NULL, changed_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), INDEX idx_threshold_history_business (business_id, changed_at), CONSTRAINT fk_threshold_history_business FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE, CONSTRAINT fk_threshold_history_user FOREIGN KEY (changed_by) REFERENCES users(id) ON DELETE SET NULL) ENGINE=InnoDB");
   const adminUsername = process.env.DEMO_ADMIN_USERNAME || 'owner';
   const adminPassword = process.env.DEMO_ADMIN_PASSWORD || '';
+  let businessId = null;
   if (adminPassword) {
-    const [existingUsers] = await pool.query('SELECT id FROM users WHERE username=? LIMIT 1', [adminUsername]);
-    if (!existingUsers.length) {
+    const [existingAdmins] = await pool.query('SELECT id, business_id FROM users WHERE username=? LIMIT 1', [adminUsername]);
+    if (existingAdmins.length) businessId = existingAdmins[0].business_id;
+    else {
       const businessName = process.env.DEMO_BUSINESS_NAME || 'Trang trại demo';
       const region = process.env.DEMO_BUSINESS_REGION || '';
       await pool.query('INSERT INTO businesses (name, region) VALUES (?, ?)', [businessName, region || null]);
       const [businessRows] = await pool.query('SELECT id FROM businesses WHERE name=? ORDER BY id DESC LIMIT 1', [businessName]);
+      businessId = businessRows[0].id;
       const salt = crypto.randomBytes(16).toString('hex');
       const passwordHash = crypto.scryptSync(adminPassword, salt, 64).toString('hex');
       await pool.query('INSERT INTO users (business_id, username, display_name, role, password_salt, password_hash) VALUES (?, ?, ?, ?, ?, ?)',
-        [businessRows[0].id, adminUsername, process.env.DEMO_ADMIN_NAME || 'Chủ trang trại', 'admin', salt, passwordHash]);
+        [businessId, adminUsername, process.env.DEMO_ADMIN_NAME || 'Chủ trang trại', 'admin', salt, passwordHash]);
+    }
+  }
+  if (businessId) {
+    const demoAccounts = [
+      { username: process.env.DEMO_MANAGER_USERNAME || 'manager', password: process.env.DEMO_MANAGER_PASSWORD || '', displayName: process.env.DEMO_MANAGER_NAME || 'Quản lý', role: 'manager' },
+      { username: process.env.DEMO_GUEST_USERNAME || 'guest', password: process.env.DEMO_GUEST_PASSWORD || '', displayName: process.env.DEMO_GUEST_NAME || 'Khách xem', role: 'guest' },
+    ];
+    for (const account of demoAccounts) {
+      if (!account.username || !account.password || account.username === adminUsername) continue;
+      const [existing] = await pool.query('SELECT id FROM users WHERE username=? LIMIT 1', [account.username]);
+      if (existing.length) continue;
+      const salt = crypto.randomBytes(16).toString('hex');
+      const passwordHash = crypto.scryptSync(account.password, salt, 64).toString('hex');
+      await pool.query('INSERT INTO users (business_id, username, display_name, role, password_salt, password_hash) VALUES (?, ?, ?, ?, ?, ?)',
+        [businessId, account.username, account.displayName, account.role, salt, passwordHash]);
     }
   }
 }
@@ -368,8 +388,38 @@ async function deleteKnowledgeDocument(businessId, id) {
   const [result] = await pool.query('DELETE FROM knowledge_documents WHERE id=? AND business_id=?', [id, businessId]);
   return result.affectedRows > 0;
 }
+async function alertThresholds(businessId, defaults) {
+  const [rows] = await pool.query('SELECT rule_code, threshold_value FROM alert_thresholds WHERE business_id=?', [businessId]);
+  const stored = new Map(rows.map(row => [row.rule_code, Number(row.threshold_value)]));
+  return defaults.map(rule => ({ code: rule.code, field: rule.field, direction: rule.direction, message: rule.message,
+    default_threshold: rule.threshold, threshold: stored.has(rule.code) ? stored.get(rule.code) : rule.threshold, customized: stored.has(rule.code) }));
+}
+async function alertThresholdHistory(businessId, limit = 50) {
+  const sql = "SELECT h.rule_code, h.old_value, h.new_value, h.changed_at, COALESCE(u.display_name, 'Tài khoản đã xóa') AS changed_by_name, u.username AS changed_by_username " +
+    'FROM alert_threshold_history h LEFT JOIN users u ON u.id=h.changed_by WHERE h.business_id=? ORDER BY h.changed_at DESC, h.id DESC LIMIT ?';
+  const [rows] = await pool.query(sql, [businessId, Math.min(Math.max(Number(limit) || 50, 1), 100)]);
+  return rows;
+}
+async function updateAlertThresholds(businessId, values, changedBy, defaults) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    for (const rule of defaults) {
+      const newValue = Number(values[rule.code]);
+      const [rows] = await conn.query('SELECT threshold_value FROM alert_thresholds WHERE business_id=? AND rule_code=? FOR UPDATE', [businessId, rule.code]);
+      const oldValue = rows.length ? Number(rows[0].threshold_value) : Number(rule.threshold);
+      if (oldValue === newValue) continue;
+      await conn.query('INSERT INTO alert_thresholds (business_id, rule_code, threshold_value, updated_by) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE threshold_value=VALUES(threshold_value), updated_by=VALUES(updated_by), updated_at=CURRENT_TIMESTAMP(3)', [businessId, rule.code, newValue, changedBy]);
+      await conn.query('INSERT INTO alert_threshold_history (business_id, rule_code, old_value, new_value, changed_by) VALUES (?, ?, ?, ?, ?)', [businessId, rule.code, oldValue, newValue, changedBy]);
+    }
+    await conn.commit();
+  } catch (error) { await conn.rollback(); throw error; }
+  finally { conn.release(); }
+  return alertThresholds(businessId, defaults);
+}
+
 async function ping() {
   await pool.query('SELECT 1');
 }
 
-module.exports = { init, saveReading, updateDevice, latest, history, saveExternalWeather, latestExternalWeather, externalWeatherHistory, devices, alerts, createAlert, clearAlert, acknowledgeAlerts, findUserByUsername, updateUserDisplayName, getBusinessProfile, farmUnits, createFarmUnit, deleteFarmUnit, knowledgeDocuments, knowledgeText, createKnowledgeDocument, deleteKnowledgeDocument, ping };
+module.exports = { init, saveReading, updateDevice, latest, history, saveExternalWeather, latestExternalWeather, externalWeatherHistory, devices, alerts, createAlert, clearAlert, acknowledgeAlerts, findUserByUsername, updateUserDisplayName, getBusinessProfile, farmUnits, createFarmUnit, deleteFarmUnit, knowledgeDocuments, knowledgeText, createKnowledgeDocument, deleteKnowledgeDocument, alertThresholds, alertThresholdHistory, updateAlertThresholds, ping };
