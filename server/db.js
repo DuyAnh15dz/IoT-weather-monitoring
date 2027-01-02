@@ -165,20 +165,39 @@ async function init() {
   const adminUsername = process.env.DEMO_ADMIN_USERNAME || 'owner';
   const adminPassword = process.env.DEMO_ADMIN_PASSWORD || '';
   let businessId = null;
-  if (adminPassword) {
-    const [existingAdmins] = await pool.query('SELECT id, business_id FROM users WHERE username=? LIMIT 1', [adminUsername]);
-    if (existingAdmins.length) businessId = existingAdmins[0].business_id;
-    else {
-      const businessName = process.env.DEMO_BUSINESS_NAME || 'Trang trại demo';
-      const region = process.env.DEMO_BUSINESS_REGION || '';
-      await pool.query('INSERT INTO businesses (name, region) VALUES (?, ?)', [businessName, region || null]);
-      const [businessRows] = await pool.query('SELECT id FROM businesses WHERE name=? ORDER BY id DESC LIMIT 1', [businessName]);
-      businessId = businessRows[0].id;
-      const salt = crypto.randomBytes(16).toString('hex');
-      const passwordHash = crypto.scryptSync(adminPassword, salt, 64).toString('hex');
-      await pool.query('INSERT INTO users (business_id, username, display_name, role, password_salt, password_hash) VALUES (?, ?, ?, ?, ?, ?)',
-        [businessId, adminUsername, process.env.DEMO_ADMIN_NAME || 'Chủ trang trại', 'admin', salt, passwordHash]);
+  async function ensureDemoAccount(account, expectedBusinessId = null) {
+    if (!account.username || !account.password) return null;
+    const [existing] = await pool.query('SELECT id, business_id, password_salt, password_hash FROM users WHERE username=? LIMIT 1', [account.username]);
+    if (existing.length) {
+      const user = existing[0];
+      const stored = Buffer.from(user.password_hash, 'hex');
+      const derived = Buffer.from(crypto.scryptSync(account.password, user.password_salt, 64).toString('hex'), 'hex');
+      const passwordMatches = stored.length === derived.length && crypto.timingSafeEqual(stored, derived);
+      if (!passwordMatches || user.business_id !== expectedBusinessId) {
+        const salt = crypto.randomBytes(16).toString('hex');
+        const passwordHash = crypto.scryptSync(account.password, salt, 64).toString('hex');
+        await pool.query('UPDATE users SET business_id=?, display_name=?, role=?, password_salt=?, password_hash=? WHERE id=?',
+          [expectedBusinessId || user.business_id, account.displayName, account.role, salt, passwordHash, user.id]);
+      }
+      return expectedBusinessId || user.business_id;
     }
+    const salt = crypto.randomBytes(16).toString('hex');
+    const passwordHash = crypto.scryptSync(account.password, salt, 64).toString('hex');
+    if (expectedBusinessId) {
+      await pool.query('INSERT INTO users (business_id, username, display_name, role, password_salt, password_hash) VALUES (?, ?, ?, ?, ?, ?)',
+        [expectedBusinessId, account.username, account.displayName, account.role, salt, passwordHash]);
+      return expectedBusinessId;
+    }
+    const businessName = process.env.DEMO_BUSINESS_NAME || 'Trang trại demo';
+    const region = process.env.DEMO_BUSINESS_REGION || '';
+    await pool.query('INSERT INTO businesses (name, region) VALUES (?, ?)', [businessName, region || null]);
+    const [businessRows] = await pool.query('SELECT id FROM businesses WHERE name=? ORDER BY id DESC LIMIT 1', [businessName]);
+    await pool.query('INSERT INTO users (business_id, username, display_name, role, password_salt, password_hash) VALUES (?, ?, ?, ?, ?, ?)',
+      [businessRows[0].id, account.username, account.displayName, account.role, salt, passwordHash]);
+    return businessRows[0].id;
+  }
+  if (adminPassword) {
+    businessId = await ensureDemoAccount({ username: adminUsername, password: adminPassword, displayName: process.env.DEMO_ADMIN_NAME || 'Chủ trang trại', role: 'admin' });
   }
   if (businessId) {
     const demoAccounts = [
@@ -186,13 +205,8 @@ async function init() {
       { username: process.env.DEMO_GUEST_USERNAME || 'guest', password: process.env.DEMO_GUEST_PASSWORD || '', displayName: process.env.DEMO_GUEST_NAME || 'Khách xem', role: 'guest' },
     ];
     for (const account of demoAccounts) {
-      if (!account.username || !account.password || account.username === adminUsername) continue;
-      const [existing] = await pool.query('SELECT id FROM users WHERE username=? LIMIT 1', [account.username]);
-      if (existing.length) continue;
-      const salt = crypto.randomBytes(16).toString('hex');
-      const passwordHash = crypto.scryptSync(account.password, salt, 64).toString('hex');
-      await pool.query('INSERT INTO users (business_id, username, display_name, role, password_salt, password_hash) VALUES (?, ?, ?, ?, ?, ?)',
-        [businessId, account.username, account.displayName, account.role, salt, passwordHash]);
+      if (account.username === adminUsername) continue;
+      await ensureDemoAccount(account, businessId);
     }
   }
 }

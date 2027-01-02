@@ -104,7 +104,7 @@ Lệnh trên giữ volume MySQL. `docker compose down -v` sẽ xóa dữ liệu 
 
 ## Demo cố vấn Gemini
 
-Dashboard hỗ trợ ba vai trò: admin (toàn quyền), manager (điều chỉnh ngưỡng có ghi lịch sử, thêm tài liệu kiến thức, không quản lý khu/ao) và guest (chỉ xem). Tài khoản demo mặc định là manager / change-this-manager-password và guest / change-this-guest-password; chỉnh các biến DEMO_MANAGER_* và DEMO_GUEST_* trong server/.env trước lần khởi tạo tài khoản đầu tiên. Khung chat gọi POST /api/v1/advisor/chat từ backend Node.js. Backend ghép câu hỏi với hồ sơ doanh nghiệp và khu/ao đã lưu trong MySQL, hướng dẫn demo được chọn theo từ khóa, cùng số đo cảm biến/thời tiết/cảnh báo hiện có. Gemini chỉ được gọi từ server; trình duyệt không nhận API key.
+Dashboard hỗ trợ ba vai trò: admin (toàn quyền), manager (điều chỉnh ngưỡng có ghi lịch sử, thêm tài liệu kiến thức, không quản lý khu/ao) và guest (chỉ xem). Tài khoản demo mặc định là manager / change-this-manager-password và guest / change-this-guest-password; chỉnh các biến DEMO_MANAGER_* và DEMO_GUEST_* trong server/.env; mật khẩu được đồng bộ khi backend khởi động, nên sau khi sửa hãy chạy docker compose up -d --build --force-recreate backend. Khung chat gọi POST /api/v1/advisor/chat từ backend Node.js. Backend ghép câu hỏi với hồ sơ doanh nghiệp và khu/ao đã lưu trong MySQL, hướng dẫn demo được chọn theo từ khóa, cùng số đo cảm biến/thời tiết/cảnh báo hiện có. Gemini chỉ được gọi từ server; trình duyệt không nhận API key.
 
 Cấu hình GEMINI_API_KEY và GEMINI_MODEL trong server/.env. Khi chưa có key, dashboard hiển thị hướng dẫn cấu hình. Free Tier có quota giới hạn; hết quota thì chờ rồi thử lại. Hồ sơ vườn/ao và hướng dẫn đang là dữ liệu demo, chưa phải kho tài liệu chuyên môn đã kiểm duyệt.
 
@@ -112,7 +112,9 @@ Admin, manager và guest dùng chung hồ sơ doanh nghiệp trong MySQL. Admin 
 
 ## Kho kiến thức cố vấn
 
-Admin và manager có thể nhập URL HTTPS công khai hoặc tải TXT, Markdown, PDF có lớp văn bản và DOCX (tối đa 4 MB mỗi file) tại dashboard. Manager chỉ được thêm; admin mới được xóa tài liệu. Backend trích xuất văn bản không dùng AI và lưu nội dung cùng nguồn trong MySQL theo doanh nghiệp; PDF scan/ảnh chưa có OCR. Khi câu hỏi khớp từ khóa, các đoạn liên quan được gửi cùng ngữ cảnh sang Gemini để tạo câu trả lời, nên chỉ nhập tài liệu bạn được phép chia sẻ với dịch vụ AI. Nếu không muốn gửi nội dung tới Gemini, có thể dùng kết quả tìm kiếm đoạn trích thay cho bước sinh câu trả lời.## Firmware ESP32
+Admin và manager có thể nhập URL HTTPS công khai hoặc tải TXT, Markdown, PDF có lớp văn bản và DOCX (tối đa 4 MB mỗi file) tại dashboard. Manager chỉ được thêm; admin mới được xóa tài liệu. Các hướng dẫn mưa bão, nắng nóng và dông lốc tích hợp sẵn được hiển thị ở mục riêng, không tính là tài liệu tải lên MySQL. Backend trích xuất văn bản không dùng AI và lưu nội dung cùng nguồn trong MySQL theo doanh nghiệp; PDF scan/ảnh chưa có OCR. Khi câu hỏi khớp từ khóa, các đoạn liên quan được gửi cùng ngữ cảnh sang Gemini để tạo câu trả lời, nên chỉ nhập tài liệu bạn được phép chia sẻ với dịch vụ AI. Nếu không muốn gửi nội dung tới Gemini, có thể dùng kết quả tìm kiếm đoạn trích thay cho bước sinh câu trả lời.
+
+## Firmware ESP32
 
 Firmware nằm tại `firmware/arduino/IoTWeatherStation/IoTWeatherStation.ino`. Chân hiện được cấu hình trong firmware:
 
@@ -136,6 +138,7 @@ Vercel phục vụ bản tĩnh từ `index.html`; API được proxy qua URL Clo
 - `GET /api/v1/devices`, `GET /api/v1/alerts`
 - Knowledge: GET list (all signed-in roles); POST URL/file (admin/manager); DELETE (admin only)
 - Thresholds: GET `/api/v1/alert-thresholds` (all roles), PUT (admin/manager; each edit audited)
+- Built-in demo guides: GET `/api/v1/knowledge/guides` (all signed-in roles)
 - POST /api/v1/device/alert (admin): gửi lệnh còi/đèn từ dashboard
 - PATCH /api/v1/account/profile, GET/POST /api/v1/farm-units (admin)
 

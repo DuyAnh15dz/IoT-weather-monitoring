@@ -277,6 +277,14 @@
   .knowledge-form button:disabled { opacity: .55; cursor: wait; }
   .knowledge-help { margin-top: 9px; }
   .knowledge-list { display: grid; gap: 8px; margin-top: 12px; }
+  .knowledge-guides { margin-top:15px; padding-top:13px; border-top:1px solid var(--line); }
+  .knowledge-guides h3 { margin:0 0 4px; font-size:.86rem; }
+  .knowledge-guides > p { margin:0 0 9px; color:var(--muted); font-size:.72rem; }
+  .knowledge-guide-list { display:grid; gap:7px; }
+  .knowledge-guide { padding:9px 11px; border:1px solid var(--line); border-radius:9px; background:#fff; }
+  .knowledge-guide strong { font-size:.78rem; }
+  .knowledge-guide-links { display:flex; flex-wrap:wrap; gap:5px 12px; margin-top:4px; font-size:.7rem; }
+  .knowledge-guide-links a { color:var(--accent); }
   .knowledge-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
   .knowledge-item h3 { margin: 0 0 3px; font-size: .82rem; }
   .knowledge-item p { margin: 0; color: var(--muted); font-size: .7rem; overflow-wrap: anywhere; }
@@ -343,6 +351,7 @@
     <p class="knowledge-help">Hỗ trợ TXT, Markdown, PDF có lớp văn bản và DOCX. PDF scan/ảnh chưa có OCR. Chỉ nhập URL HTTPS công khai.</p>
     <p class="form-message" id="knowledge-message" aria-live="polite"></p>
     <div class="knowledge-list" id="knowledge-list"></div>
+    <div class="knowledge-guides"><h3>Hướng dẫn tích hợp trong bản demo</h3><p>Các nội dung này nằm sẵn trong backend; mục trên mới là tài liệu admin/manager tải vào MySQL.</p><div class="knowledge-guide-list" id="knowledge-guide-list"></div></div>
   </section>  <div class="dashboard-columns">
     <div class="monitor-stack">
       <section class="panel">
@@ -815,6 +824,7 @@
   const knowledgeFileForm = $('knowledge-file-form');
   const knowledgeMessage = $('knowledge-message');
   const knowledgeList = $('knowledge-list');
+  const knowledgeGuideList = $('knowledge-guide-list');
   const farmMessage = $('farm-message');
   const thresholdForm = $('alert-threshold-form');
   const thresholdMessage = $('threshold-message');
@@ -895,7 +905,7 @@
     if (!sources.length) {
       const empty = document.createElement('p');
       empty.className = 'empty-assets';
-      empty.textContent = 'Chưa có tài liệu trong kho kiến thức.';
+      empty.textContent = 'Chưa có tài liệu nào được admin hoặc manager tải vào MySQL.';
       knowledgeList.appendChild(empty);
       return;
     }
@@ -998,6 +1008,32 @@
     } catch (error) { thresholdMessage.textContent = error.message; }
     finally { button.disabled = false; }
   });
+
+  async function loadKnowledgeGuides() {
+    const guides = await jsonRequest('/api/v1/knowledge/guides');
+    knowledgeGuideList.replaceChildren();
+    for (const guide of guides) {
+      const card = document.createElement('article');
+      card.className = 'knowledge-guide';
+      const title = document.createElement('strong');
+      title.textContent = guide.title;
+      card.appendChild(title);
+      if (guide.sources?.length) {
+        const links = document.createElement('div');
+        links.className = 'knowledge-guide-links';
+        for (const source of guide.sources) {
+          const link = document.createElement('a');
+          link.href = source.url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = source.title;
+          links.appendChild(link);
+        }
+        card.appendChild(links);
+      }
+      knowledgeGuideList.appendChild(card);
+    }
+  }
 
   function setUnitTypeFields() {
     const pond = $('unit-type').value === 'pond';
@@ -1102,6 +1138,7 @@
     setInterval(refreshLiveSnapshot, 5000);
     loadFarmData().catch(error => { farmMessage.textContent = error.message; });
     loadKnowledgeSources().catch(error => { knowledgeMessage.textContent = error.message; });
+    loadKnowledgeGuides().catch(error => { knowledgeMessage.textContent = error.message; });
     loadThresholds().catch(error => { thresholdMessage.textContent = error.message; });
   }
 

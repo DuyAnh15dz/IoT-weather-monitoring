@@ -204,6 +204,7 @@ function parseKnowledgeUpload(req, res, next) {
   });
 }
 
+app.get('/api/v1/knowledge/guides', (_req, res) => res.json(advisor.getDemoGuides()));
 app.get('/api/v1/knowledge', async (req, res) => {
   try { res.json(await db.knowledgeDocuments(req.user.business_id)); }
   catch (error) {

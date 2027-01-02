@@ -163,4 +163,8 @@ async function askGemini({ question, history = [], liveContext = {}, farmProfile
   return { answer, model, guides: [...guideSources, ...uploadedSources] };
 }
 
-module.exports = { askGemini };
+function getDemoGuides() {
+  return DEMO_GUIDES.map(({ id, title, sources = [] }) => ({ id, title, sources }));
+}
+
+module.exports = { askGemini, getDemoGuides };
