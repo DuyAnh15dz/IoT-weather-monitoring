@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://junction-flyer-fascinating-commodities.trycloudflare.com/api/:path*"
+      "destination": "https://medicare-sun-knife-battle.trycloudflare.com//api/:path*"
     }
   ]
 }
