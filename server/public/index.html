@@ -619,7 +619,7 @@
       const [latestResponse, devicesResponse, alertsResponse] = await Promise.all([
         fetch('/api/v1/readings/latest'),
         fetch('/api/v1/devices'),
-        fetch('/api/v1/alerts'),
+        fetch('/api/v1/alerts?device_id=' + encodeURIComponent(deviceId)),
       ]);
       if (!latestResponse.ok || !devicesResponse.ok || !alertsResponse.ok) {
         throw new Error(`HTTP ${latestResponse.status}/${devicesResponse.status}/${alertsResponse.status}`);
@@ -651,7 +651,7 @@
         }
       }
       activeAlerts.clear();
-      (alerts || []).filter(item => item.status === 'active')
+      (alerts || []).filter(item => item.device_id === deviceId && item.status === 'active')
         .forEach(item => activeAlerts.set(`${item.device_id}:${item.rule_code}`, item));
       alarmLedOn = activeAlerts.size > 0;
       renderAlarm();

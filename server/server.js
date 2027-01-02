@@ -466,7 +466,7 @@ app.get('/api/v1/devices', async (_req, res) => {
   catch (e) { log('error', 'devices query failed', { error: e.message }); res.status(500).json({ error: 'database error' }); }
 });
 app.get('/api/v1/alerts', async (req, res) => {
-  const id = req.query.device_id || null;
+  const id = req.query.device_id || DEVICE_ID;
   if (id && !validDeviceId(id)) return res.status(400).json({ error: 'invalid device_id' });
   try { res.json(await db.alerts(id)); }
   catch (e) { log('error', 'alerts query failed', { error: e.message }); res.status(500).json({ error: 'database error' }); }
